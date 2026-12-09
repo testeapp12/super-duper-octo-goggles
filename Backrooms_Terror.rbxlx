@@ -1,0 +1,1487 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+  <Meta name="ExplicitAutoJoints">true</Meta>
+  <Item class="Workspace" referent="RBX0">
+    <Properties>
+      <string name="Name">Workspace</string>
+    </Properties>
+  </Item>
+  <Item class="Lighting" referent="RBX1">
+    <Properties>
+      <string name="Name">Lighting</string>
+    <token name="Technology">4</token>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX3">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="ModuleScript" referent="RBX2">
+      <Properties>
+        <string name="Name">Config</string>
+        <ProtectedString name="Source"><![CDATA[-- CONFIG: ajuste tudo aqui
+local Config = {}
+
+-- Mapa
+Config.GridSize = 31        -- precisa ser IMPAR (mapa maior = 41, menor = 21)
+Config.CellSize = 12        -- largura dos corredores
+Config.WallHeight = 13
+Config.KeysNeeded = 3       -- cartoes para abrir a saida
+
+-- Jogador
+Config.PlayerWalkSpeed = 12
+Config.PlayerSprintSpeed = 20
+
+-- Monstro
+Config.WanderSpeed = 9
+Config.ChaseSpeed = 17.5
+Config.SightRange = 75      -- distancia que ele te ve (com linha de visao)
+Config.HearRange = 30       -- distancia que ele ouve voce correndo
+Config.KillDistance = 5.5
+Config.LoseInterest = 7     -- segundos ate desistir da perseguicao
+
+-- Para usar um modelo FREE da Toolbox como monstro:
+-- 1) Pegue o ID do modelo (precisa ter Humanoid) e coloque aqui.
+-- 2) Deixe 0 para usar o monstro feito por codigo.
+Config.EntityAssetId = 0
+
+-- Sons. Os padroes sao sons nativos do Roblox (placeholders).
+-- Troque por IDs de audio free da Toolbox: "rbxassetid://123456"
+Config.Sounds = {
+	Ambient = "",   -- zumbido das luzes / ambiente (loop)
+	Tension = "rbxasset://sounds/bass.wav",
+	Jumpscare = "rbxasset://sounds/impact_explosion_03.mp3",
+	Pickup = "rbxasset://sounds/electronicpingshort.wav",
+	Click = "rbxasset://sounds/switch.wav",
+	Steps = "rbxasset://sounds/action_footsteps_plastic.mp3",
+	Distant = "rbxasset://sounds/impact_explosion_03.mp3",
+	Win = "rbxasset://sounds/victory.wav",
+}
+
+return Config
+]]></ProtectedString>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX5">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="RBX4">
+      <Properties>
+        <string name="Name">BackroomsServer</string>
+        <ProtectedString name="Source"><![CDATA[-- BACKROOMS: SERVIDOR (mapa, luzes, monstro, cartoes, saida)
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local PathfindingService = game:GetService("PathfindingService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local InsertService = game:GetService("InsertService")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+
+local Config = require(RS:WaitForChild("Config"))
+local rng = Random.new()
+
+local N, CELL, H = Config.GridSize, Config.CellSize, Config.WallHeight
+assert(N % 2 == 1, "Config.GridSize precisa ser impar")
+
+Players.CharacterAutoLoads = false
+
+------------------------------------------------------------
+-- utilidades
+------------------------------------------------------------
+local function make(class, props, parent)
+	local inst = Instance.new(class)
+	for k, v in pairs(props) do
+		inst[k] = v
+	end
+	inst.Parent = parent
+	return inst
+end
+
+local function shuffled(list)
+	local c = table.clone(list)
+	for i = #c, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		c[i], c[j] = c[j], c[i]
+	end
+	return c
+end
+
+local function cellPos(x, z)
+	return Vector3.new((x - 1) * CELL, 0, (z - 1) * CELL)
+end
+
+-- escolhe celulas longe do spawn e longe umas das outras
+local function pickCells(cells, count, spawnPos, minSpawn, minBetween)
+	local chosen = {}
+	local ms, mb = minSpawn, minBetween
+	for _ = 1, 6 do
+		chosen = {}
+		for _, c in ipairs(cells) do
+			if (c - spawnPos).Magnitude >= ms then
+				local ok = true
+				for _, o in ipairs(chosen) do
+					if (o - c).Magnitude < mb then
+						ok = false
+						break
+					end
+				end
+				if ok then
+					table.insert(chosen, c)
+					if #chosen == count then
+						return chosen
+					end
+				end
+			end
+		end
+		ms = ms * 0.7
+		mb = mb * 0.7
+	end
+	return chosen
+end
+
+------------------------------------------------------------
+-- remotes / valores replicados
+------------------------------------------------------------
+local Remotes = make("Folder", { Name = "Remotes" }, RS)
+local JumpscareEvent = make("RemoteEvent", { Name = "Jumpscare" }, Remotes)
+local MessageEvent = make("RemoteEvent", { Name = "Message" }, Remotes)
+local KeysValue = make("IntValue", { Name = "Keys", Value = 0 }, Remotes)
+local KeysNeeded = make("IntValue", { Name = "KeysNeeded", Value = Config.KeysNeeded }, Remotes)
+
+------------------------------------------------------------
+-- estado da rodada
+------------------------------------------------------------
+local round = 0
+local mapFolder = nil
+local conns = {}
+local mapReady = false
+local blackoutActive = false
+local panels = {}
+local exitApi = {}
+
+local function track(c)
+	table.insert(conns, c)
+	return c
+end
+
+local function playAt(id, pos, props)
+	if not id or id == "" or not mapFolder then
+		return
+	end
+	props = props or {}
+	local p = make("Part", {
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.new(0.5, 0.5, 0.5),
+		Position = pos,
+	}, mapFolder)
+	local s = make("Sound", {
+		SoundId = id,
+		Volume = props.Volume or 1,
+		PlaybackSpeed = props.Speed or 1,
+		RollOffMinDistance = 8,
+		RollOffMaxDistance = props.Range or 90,
+	}, p)
+	s:Play()
+	Debris:AddItem(p, 8)
+end
+
+------------------------------------------------------------
+-- iluminacao / atmosfera
+------------------------------------------------------------
+local function setupLighting()
+	Lighting.Brightness = 0.2
+	Lighting.ClockTime = 0
+	Lighting.Ambient = Color3.fromRGB(38, 34, 16)
+	Lighting.OutdoorAmbient = Color3.fromRGB(25, 22, 10)
+	Lighting.EnvironmentDiffuseScale = 0
+	Lighting.EnvironmentSpecularScale = 0
+	Lighting.GlobalShadows = true
+	for _, c in ipairs(Lighting:GetChildren()) do
+		if c:IsA("PostEffect") or c:IsA("Atmosphere") or c:IsA("Sky") then
+			c:Destroy()
+		end
+	end
+	local atm = make("Atmosphere", {
+		Density = 0.36,
+		Offset = 0,
+		Color = Color3.fromRGB(125, 110, 55),
+		Decay = Color3.fromRGB(70, 60, 25),
+		Glare = 0,
+		Haze = 2,
+	}, Lighting)
+	make("ColorCorrectionEffect", {
+		TintColor = Color3.fromRGB(255, 246, 200),
+		Saturation = -0.12,
+		Contrast = 0.12,
+		Brightness = -0.02,
+	}, Lighting)
+	make("BloomEffect", { Intensity = 0.45, Size = 24, Threshold = 1.0 }, Lighting)
+
+	-- neblina "respirando" (animacao do corredor)
+	TweenService:Create(
+		atm,
+		TweenInfo.new(7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Density = 0.56 }
+	):Play()
+
+	if Config.Sounds.Ambient ~= "" and not SoundService:FindFirstChild("BR_Ambient") then
+		local s = make("Sound", {
+			Name = "BR_Ambient",
+			SoundId = Config.Sounds.Ambient,
+			Looped = true,
+			Volume = 0.5,
+		}, SoundService)
+		s:Play()
+	end
+end
+
+------------------------------------------------------------
+-- luzes (liga/desliga, pisca, blackout)
+------------------------------------------------------------
+local LIGHT_ON = Color3.fromRGB(255, 246, 205)
+local LIGHT_OFF = Color3.fromRGB(60, 56, 40)
+
+local function setLight(e, on)
+	e.on = on
+	e.panel.Color = on and LIGHT_ON or LIGHT_OFF
+	e.panel.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+	if e.light then
+		e.light.Enabled = on
+	end
+end
+
+local function flickerOne(e)
+	for i = 1, rng:NextInteger(3, 9) do
+		if blackoutActive then
+			return
+		end
+		setLight(e, i % 2 == 0)
+		task.wait(rng:NextNumber(0.03, 0.14))
+	end
+	if not blackoutActive then
+		setLight(e, true)
+	end
+end
+
+local function doBlackout(myRound)
+	if blackoutActive or #panels == 0 then
+		return
+	end
+	blackoutActive = true
+	MessageEvent:FireAllClients("As luzes se apagaram...", 3)
+	for _, e in ipairs(panels) do
+		setLight(e, false)
+	end
+	task.wait(rng:NextNumber(7, 13))
+	if round ~= myRound then
+		return
+	end
+	-- as luzes voltam em "onda" a partir de um ponto (animacao do corredor)
+	local origin = panels[rng:NextInteger(1, #panels)].panel.Position
+	local maxD = 0
+	for _, e in ipairs(panels) do
+		local d = (e.panel.Position - origin).Magnitude
+		maxD = math.max(maxD, d)
+		task.delay(d / 110, function()
+			if round == myRound and not e.dead then
+				setLight(e, true)
+			end
+		end)
+	end
+	task.delay(maxD / 110 + 0.3, function()
+		blackoutActive = false
+	end)
+end
+
+local function startAmbient(myRound)
+	-- piscar aleatorio
+	task.spawn(function()
+		while round == myRound do
+			task.wait(rng:NextNumber(0.15, 0.6))
+			for _ = 1, 2 do
+				local e = panels[rng:NextInteger(1, #panels)]
+				if e and not e.dead then
+					task.spawn(flickerOne, e)
+				end
+			end
+		end
+	end)
+	-- eventos: blackout ou barulho distante
+	task.spawn(function()
+		task.wait(30)
+		while round == myRound do
+			task.wait(rng:NextNumber(35, 70))
+			if round ~= myRound then
+				break
+			end
+			if rng:NextNumber() < 0.5 then
+				doBlackout(myRound)
+			else
+				local cells = {}
+				for x = 2, N - 1, 2 do
+					for z = 2, N - 1, 2 do
+						table.insert(cells, cellPos(x, z))
+					end
+				end
+				local pos = cells[rng:NextInteger(1, #cells)]
+				playAt(Config.Sounds.Distant, pos + Vector3.new(0, 4, 0), { Volume = 1.8, Speed = 0.45, Range = 220 })
+			end
+		end
+	end)
+end
+
+------------------------------------------------------------
+-- labirinto
+------------------------------------------------------------
+local function buildGrid()
+	local grid = {}
+	for x = 1, N do
+		grid[x] = {}
+		for z = 1, N do
+			grid[x][z] = true
+		end
+	end
+
+	-- DFS (labirinto perfeito)
+	local stack = { { 2, 2 } }
+	grid[2][2] = false
+	local dirs = { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 } }
+	while #stack > 0 do
+		local cur = stack[#stack]
+		local opts = {}
+		for _, d in ipairs(dirs) do
+			local nx, nz = cur[1] + d[1], cur[2] + d[2]
+			if nx >= 2 and nx <= N - 1 and nz >= 2 and nz <= N - 1 and grid[nx][nz] then
+				table.insert(opts, d)
+			end
+		end
+		if #opts == 0 then
+			table.remove(stack)
+		else
+			local d = opts[rng:NextInteger(1, #opts)]
+			local wx, wz = cur[1] + d[1] / 2, cur[2] + d[2] / 2
+			local nx, nz = cur[1] + d[1], cur[2] + d[2]
+			grid[wx][wz] = false
+			grid[nx][nz] = false
+			table.insert(stack, { nx, nz })
+		end
+	end
+
+	-- abre paredes aleatorias (cria lacos e pilares, bem Backrooms)
+	for x = 2, N - 1 do
+		for z = 2, N - 1 do
+			if grid[x][z] and rng:NextNumber() < 0.17 then
+				grid[x][z] = false
+			end
+		end
+	end
+
+	-- salas grandes abertas
+	for _ = 1, 6 do
+		local w, d = rng:NextInteger(3, 6), rng:NextInteger(3, 6)
+		local x0 = rng:NextInteger(3, N - w - 1)
+		local z0 = rng:NextInteger(3, N - d - 1)
+		for x = x0, x0 + w - 1 do
+			for z = z0, z0 + d - 1 do
+				grid[x][z] = false
+			end
+		end
+	end
+
+	-- abertura da saida na parede da borda
+	grid[N][N - 1] = false
+	return grid
+end
+
+local WALL_COLOR = Color3.fromRGB(196, 176, 92)
+local FLOOR_COLOR = Color3.fromRGB(118, 100, 50)
+local CEIL_COLOR = Color3.fromRGB(190, 182, 140)
+
+local function buildMap(folder)
+	local grid = buildGrid()
+	local total = N * CELL
+	local center = (N - 1) * CELL / 2
+
+	make("Part", {
+		Name = "Floor",
+		Anchored = true,
+		Size = Vector3.new(total, 1, total),
+		Position = Vector3.new(center, -0.5, center),
+		Color = FLOOR_COLOR,
+		Material = Enum.Material.Fabric,
+	}, folder)
+	make("Part", {
+		Name = "Ceiling",
+		Anchored = true,
+		Size = Vector3.new(total, 1, total),
+		Position = Vector3.new(center, H + 0.5, center),
+		Color = CEIL_COLOR,
+		Material = Enum.Material.SmoothPlastic,
+	}, folder)
+
+	-- paredes (junta blocos seguidos para ter poucas partes)
+	for z = 1, N do
+		local x = 1
+		while x <= N do
+			if grid[x][z] then
+				local x2 = x
+				while x2 + 1 <= N and grid[x2 + 1][z] do
+					x2 = x2 + 1
+				end
+				local len = x2 - x + 1
+				make("Part", {
+					Name = "Wall",
+					Anchored = true,
+					Size = Vector3.new(len * CELL, H, CELL),
+					Position = Vector3.new(((x + x2) / 2 - 1) * CELL, H / 2, (z - 1) * CELL),
+					Color = WALL_COLOR,
+					Material = Enum.Material.SmoothPlastic,
+				}, folder)
+				x = x2 + 1
+			else
+				x = x + 1
+			end
+		end
+	end
+
+	-- paineis de luz no teto
+	panels = {}
+	local roomCells = {}
+	for x = 2, N - 1, 2 do
+		for z = 2, N - 1, 2 do
+			local p = cellPos(x, z)
+			table.insert(roomCells, p)
+			local panel = make("Part", {
+				Name = "LightPanel",
+				Anchored = true,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Size = Vector3.new(CELL * 0.55, 0.3, CELL * 0.3),
+				Position = Vector3.new(p.X, H - 0.15, p.Z),
+				Color = LIGHT_ON,
+				Material = Enum.Material.Neon,
+			}, folder)
+			local entry = { panel = panel, on = true, dead = false }
+			if ((x / 2) + (z / 2)) % 2 == 0 then
+				entry.light = make("SurfaceLight", {
+					Face = Enum.NormalId.Bottom,
+					Angle = 170,
+					Range = CELL * 2.2,
+					Brightness = 1.7,
+					Color = Color3.fromRGB(255, 240, 190),
+					Shadows = false,
+				}, panel)
+			end
+			if rng:NextNumber() < 0.07 then
+				entry.dead = true
+				setLight(entry, false)
+			end
+			table.insert(panels, entry)
+		end
+	end
+
+	-- spawn
+	local sp = cellPos(2, 2)
+	make("SpawnLocation", {
+		Anchored = true,
+		CanCollide = false,
+		Transparency = 1,
+		Neutral = true,
+		Duration = 0,
+		Size = Vector3.new(6, 0.2, 6),
+		Position = Vector3.new(sp.X, 0.1, sp.Z),
+	}, folder)
+
+	return { roomCells = roomCells, spawnPos = sp }
+end
+
+------------------------------------------------------------
+-- porta de saida
+------------------------------------------------------------
+local function buildExit(myRound)
+	local pos = cellPos(N, N - 1)
+	local won = false
+	local isOpen = false
+
+	local door = make("Part", {
+		Name = "ExitDoor",
+		Anchored = true,
+		Size = Vector3.new(CELL, H, CELL),
+		Position = Vector3.new(pos.X, H / 2, pos.Z),
+		Color = Color3.fromRGB(70, 25, 25),
+		Material = Enum.Material.Metal,
+	}, mapFolder)
+
+	local gui = make("SurfaceGui", {
+		Face = Enum.NormalId.Left,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 40,
+	}, door)
+	local label = make("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "SAIDA\nTRANCADA",
+		TextScaled = true,
+		Font = Enum.Font.Code,
+		TextColor3 = Color3.fromRGB(255, 70, 70),
+	}, gui)
+
+	-- lampada verde no teto (acende quando abrir)
+	local lampPos = cellPos(N - 1, N - 1)
+	local lamp = make("Part", {
+		Name = "ExitLamp",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		Size = Vector3.new(4, 0.5, 4),
+		Position = Vector3.new(lampPos.X, H - 0.3, lampPos.Z),
+		Color = Color3.fromRGB(30, 60, 30),
+		Material = Enum.Material.SmoothPlastic,
+	}, mapFolder)
+	local lampLight = make("PointLight", {
+		Color = Color3.fromRGB(80, 255, 120),
+		Range = 32,
+		Brightness = 3,
+		Enabled = false,
+	}, lamp)
+
+	local trigger = make("Part", {
+		Name = "ExitTrigger",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		Transparency = 1,
+		Size = Vector3.new(CELL, H, CELL),
+		Position = Vector3.new(pos.X, H / 2, pos.Z),
+	}, mapFolder)
+
+	function exitApi.open()
+		if isOpen then
+			return
+		end
+		isOpen = true
+		label.Text = "SAIDA\nABERTA"
+		label.TextColor3 = Color3.fromRGB(80, 255, 120)
+		lamp.Color = Color3.fromRGB(80, 255, 120)
+		lamp.Material = Enum.Material.Neon
+		lampLight.Enabled = true
+		playAt(Config.Sounds.Click, door.Position, { Volume = 2 })
+		local tw = TweenService:Create(
+			door,
+			TweenInfo.new(4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+			{ Position = door.Position + Vector3.new(0, H, 0) }
+		)
+		tw:Play()
+		tw.Completed:Connect(function()
+			door.CanCollide = false
+		end)
+	end
+
+	trigger.Touched:Connect(function(hit)
+		if not isOpen or won then
+			return
+		end
+		local plr = Players:GetPlayerFromCharacter(hit.Parent)
+		if plr then
+			won = true
+			MessageEvent:FireAllClients("VOCE ESCAPOU DAS BACKROOMS!", 8)
+			playAt(Config.Sounds.Win, trigger.Position, { Volume = 2, Range = 300 })
+			task.delay(10, function()
+				if round == myRound then
+					startRoundRef()
+				end
+			end)
+		end
+	end)
+end
+
+------------------------------------------------------------
+-- cartoes de acesso
+------------------------------------------------------------
+local function placeKeys(myRound, info)
+	local cells = shuffled(info.roomCells)
+	local picks = pickCells(cells, Config.KeysNeeded, info.spawnPos, CELL * 9, CELL * 8)
+	KeysNeeded.Value = #picks
+	local list = {}
+
+	for _, pos in ipairs(picks) do
+		local key = make("Part", {
+			Name = "Keycard",
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			Size = Vector3.new(1.8, 1.1, 0.15),
+			Color = Color3.fromRGB(0, 255, 200),
+			Material = Enum.Material.Neon,
+			CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)),
+		}, mapFolder)
+		make("PointLight", { Color = Color3.fromRGB(0, 255, 200), Range = 16, Brightness = 2 }, key)
+		local prompt = make("ProximityPrompt", {
+			ActionText = "Pegar cartao",
+			ObjectText = "Cartao de acesso",
+			HoldDuration = 0.6,
+			MaxActivationDistance = 10,
+			RequiresLineOfSight = false,
+		}, key)
+		prompt.Triggered:Connect(function()
+			if not key.Parent then
+				return
+			end
+			playAt(Config.Sounds.Pickup, key.Position, { Volume = 1.5 })
+			key:Destroy()
+			KeysValue.Value = KeysValue.Value + 1
+			if KeysValue.Value >= KeysNeeded.Value then
+				MessageEvent:FireAllClients("Todos os cartoes! Procure a luz VERDE: a saida abriu!", 6)
+				exitApi.open()
+			else
+				MessageEvent:FireAllClients(("Cartao %d/%d coletado."):format(KeysValue.Value, KeysNeeded.Value), 3)
+			end
+		end)
+		table.insert(list, { part = key, base = key.Position })
+	end
+
+	-- animacao: cartoes giram e flutuam
+	track(RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		for _, k in ipairs(list) do
+			if k.part.Parent then
+				k.part.CFrame = CFrame.new(k.base + Vector3.new(0, math.sin(t * 2) * 0.4, 0))
+					* CFrame.Angles(0, t * 2, 0)
+			end
+		end
+	end))
+end
+
+------------------------------------------------------------
+-- monstro
+------------------------------------------------------------
+local function loadCustomEntity()
+	if Config.EntityAssetId == 0 then
+		return nil
+	end
+	local ok, result = pcall(function()
+		return InsertService:LoadAsset(Config.EntityAssetId)
+	end)
+	if not ok or not result then
+		warn("[Backrooms] Nao consegui carregar EntityAssetId, usando monstro padrao.")
+		return nil
+	end
+	local model = result:FindFirstChildWhichIsA("Model")
+	if model and model:FindFirstChildOfClass("Humanoid") then
+		model.Parent = nil
+		result:Destroy()
+		model.Name = "Entity"
+		if not model.PrimaryPart then
+			model.PrimaryPart = model:FindFirstChild("HumanoidRootPart")
+		end
+		if model.PrimaryPart then
+			return model
+		end
+	end
+	result:Destroy()
+	warn("[Backrooms] Modelo sem Humanoid/HumanoidRootPart, usando monstro padrao.")
+	return nil
+end
+
+local function buildProceduralEntity()
+	local S = 1.5 -- escala
+	local ARM = 3.4 -- bracos longos
+	local HEADH = 2.2 -- cabeca comprida
+
+	local model = Instance.new("Model")
+	model.Name = "Entity"
+
+	local function V(x, y, z)
+		return Vector3.new(x * S, y * S, z * S)
+	end
+	local function C(x, y, z)
+		return CFrame.new(x * S, y * S, z * S)
+	end
+	local function part(name, size, cf, color, collide)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.CanCollide = collide
+		p.Parent = model
+		return p
+	end
+
+	local BLACK = Color3.fromRGB(10, 10, 10)
+	local PALE = Color3.fromRGB(205, 200, 185)
+
+	local hrp = part("HumanoidRootPart", V(2, 2, 1), C(0, 0, 0), BLACK, true)
+	hrp.Transparency = 1
+	local torso = part("Torso", V(2, 2, 1), C(0, 0, 0), BLACK, true)
+	local head = part("Head", V(1.6, HEADH, 1.4), C(0, 1 + HEADH / 2, 0), PALE, false)
+	local armR = part("Right Arm", V(1, ARM, 1), C(1.5, 1 - ARM / 2, 0), BLACK, false)
+	local armL = part("Left Arm", V(1, ARM, 1), C(-1.5, 1 - ARM / 2, 0), BLACK, false)
+	local legR = part("Right Leg", V(1, 2, 1), C(0.5, -2, 0), BLACK, false)
+	local legL = part("Left Leg", V(1, 2, 1), C(-0.5, -2, 0), BLACK, false)
+
+	local function motor(name, p0, p1, c0, c1)
+		local m = Instance.new("Motor6D")
+		m.Name = name
+		m.Part0 = p0
+		m.Part1 = p1
+		m.C0 = c0
+		m.C1 = c1
+		m.Parent = p0
+		return m
+	end
+
+	local joints = {
+		rootJoint = motor("RootJoint", hrp, torso, CFrame.new(), CFrame.new()),
+		neck = motor("Neck", torso, head, C(0, 1, 0), C(0, -HEADH / 2, 0)),
+		rs = motor("Right Shoulder", torso, armR, C(1, 1, 0), C(-0.5, ARM / 2, 0)),
+		ls = motor("Left Shoulder", torso, armL, C(-1, 1, 0), C(0.5, ARM / 2, 0)),
+		rh = motor("Right Hip", torso, legR, C(0.5, -1, 0), C(0, 1, 0)),
+		lh = motor("Left Hip", torso, legL, C(-0.5, -1, 0), C(0, 1, 0)),
+	}
+	joints.base = {}
+	for name, m in pairs(joints) do
+		if typeof(m) == "Instance" then
+			joints.base[name] = m.C0
+		end
+	end
+
+	-- rosto: olhos vermelhos brilhantes e sorriso
+	local function face(size, offset, color, neon)
+		local f = part("Face", size, head.CFrame * offset, color, false)
+		f.Massless = true
+		if neon then
+			f.Material = Enum.Material.Neon
+		end
+		local w = Instance.new("Weld")
+		w.Part0 = head
+		w.Part1 = f
+		w.C0 = offset
+		w.Parent = f
+		return f
+	end
+	face(V(0.35, 0.55, 0.1), CFrame.new(0.4 * S, 0.3 * S, -0.72 * S), Color3.fromRGB(255, 0, 0), true)
+	face(V(0.35, 0.55, 0.1), CFrame.new(-0.4 * S, 0.3 * S, -0.72 * S), Color3.fromRGB(255, 0, 0), true)
+	face(V(1.1, 0.18, 0.1), CFrame.new(0, -0.5 * S, -0.72 * S), Color3.fromRGB(0, 0, 0), false)
+
+	make("PointLight", { Color = Color3.fromRGB(255, 20, 20), Range = 14, Brightness = 1.2 }, head)
+
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R6
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.BreakJointsOnDeath = false
+	hum.Parent = model
+	model.PrimaryPart = hrp
+
+	return model, joints
+end
+
+local function spawnEntity(myRound, info)
+	local model = loadCustomEntity()
+	local joints = nil
+	if not model then
+		model, joints = buildProceduralEntity()
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	if not hum or not root then
+		warn("[Backrooms] Monstro invalido")
+		return
+	end
+
+	local cells = shuffled(info.roomCells)
+	local startCell = pickCells(cells, 1, info.spawnPos, CELL * 11, 0)[1] or cells[1]
+	model:PivotTo(CFrame.new(startCell + Vector3.new(0, 6, 0)))
+	model.Parent = mapFolder
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+
+	local steps = nil
+	if Config.Sounds.Steps ~= "" then
+		steps = make("Sound", {
+			SoundId = Config.Sounds.Steps,
+			Looped = true,
+			Volume = 1.2,
+			PlaybackSpeed = 0.55,
+			RollOffMinDistance = 10,
+			RollOffMaxDistance = 110,
+		}, root)
+	end
+
+	local path = PathfindingService:CreatePath({
+		AgentRadius = 3,
+		AgentHeight = 10,
+		AgentCanJump = false,
+		AgentCanClimb = false,
+		WaypointSpacing = 6,
+	})
+
+	local state = "wander"
+	local goal = nil
+	local lastSeenPos = nil
+	local lastSeenTime = 0
+	local frozenUntil = 0
+	local lastFlat = Vector3.new(root.Position.X, 0, root.Position.Z)
+	local stuck = 0
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	-- animacao do monstro (caminhada + bracos levantados na perseguicao)
+	if joints then
+		local t, raise = 0, 0
+		track(RunService.Heartbeat:Connect(function(dt)
+			if not model.Parent then
+				return
+			end
+			local v = root.AssemblyLinearVelocity
+			local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+			local k = math.clamp(speed / Config.ChaseSpeed, 0, 1)
+			t = t + dt * speed * 0.6
+			local swing = math.sin(t) * 0.75 * k
+			local chasing = (state == "chase") and 1 or 0
+			raise = raise + (chasing * 1.4 - raise) * math.min(1, dt * 4)
+			local now = os.clock()
+			local sway = math.sin(now * 1.6) * 0.07
+			local b = joints.base
+			joints.rootJoint.C0 = b.rootJoint * CFrame.Angles(-0.22 * chasing, 0, 0)
+			joints.rh.C0 = b.rh * CFrame.Angles(swing, 0, 0)
+			joints.lh.C0 = b.lh * CFrame.Angles(-swing, 0, 0)
+			joints.rs.C0 = b.rs * CFrame.Angles(raise + sway - swing * 0.4 * (1 - chasing), 0, -0.05)
+			joints.ls.C0 = b.ls * CFrame.Angles(raise - sway + swing * 0.4 * (1 - chasing), 0, 0.05)
+			joints.neck.C0 = b.neck * CFrame.Angles(0, math.sin(now * 0.8) * 0.25, math.sin(now * 1.3) * 0.12)
+		end))
+	end
+
+	local function findTarget(fromPos)
+		local bestPlr, bestHrp, bestHum, bestD
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local c = plr.Character
+			local h = c and c:FindFirstChild("HumanoidRootPart")
+			local hm = c and c:FindFirstChildOfClass("Humanoid")
+			if h and hm and hm.Health > 0 then
+				local d = (h.Position - fromPos).Magnitude
+				if not bestD or d < bestD then
+					bestPlr, bestHrp, bestHum, bestD = plr, h, hm, d
+				end
+			end
+		end
+		return bestPlr, bestHrp, bestHum, bestD
+	end
+
+	local function stepToward(dest)
+		local ok = pcall(function()
+			path:ComputeAsync(root.Position, dest)
+		end)
+		if ok and path.Status == Enum.PathStatus.Success then
+			local wps = path:GetWaypoints()
+			local wp = wps[2]
+			if wp and (wp.Position - root.Position).Magnitude < 3 and wps[3] then
+				wp = wps[3]
+			end
+			if wp then
+				hum:MoveTo(wp.Position)
+			end
+			return true
+		end
+		return false
+	end
+
+	local function flatDist(a, b)
+		return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	end
+
+	task.spawn(function()
+		while round == myRound and model.Parent do
+			task.wait(0.3)
+			local now = os.clock()
+			model:SetAttribute("State", state)
+
+			if now < frozenUntil then
+				hum.WalkSpeed = 0
+				if steps then
+					steps.Playing = false
+				end
+				continue
+			end
+
+			local plr, tHrp, tHum, dist = findTarget(root.Position)
+			local sees, hears = false, false
+			if plr then
+				if dist <= Config.SightRange then
+					local origin = root.Position + Vector3.new(0, 3, 0)
+					rayParams.FilterDescendantsInstances = { model, plr.Character }
+					sees = workspace:Raycast(origin, tHrp.Position - origin, rayParams) == nil
+				end
+				local v = tHrp.AssemblyLinearVelocity
+				local pspeed = Vector3.new(v.X, 0, v.Z).Magnitude
+				local hearRange = Config.HearRange * (blackoutActive and 1.7 or 1)
+				hears = (dist <= hearRange and pspeed > Config.PlayerWalkSpeed + 1.5) or dist < 12
+			end
+
+			if plr and (sees or hears) then
+				state = "chase"
+				lastSeenPos = tHrp.Position
+				lastSeenTime = now
+			elseif state == "chase" and now - lastSeenTime > Config.LoseInterest then
+				state = "wander"
+				goal = nil
+			end
+
+			if state == "chase" then
+				hum.WalkSpeed = Config.ChaseSpeed
+				if plr and sees then
+					hum:MoveTo(tHrp.Position)
+				elseif lastSeenPos then
+					stepToward(lastSeenPos)
+				end
+				-- pegou o jogador?
+				if plr and dist <= Config.KillDistance and (sees or dist < 4) then
+					frozenUntil = now + 4
+					hum:MoveTo(root.Position)
+					root.CFrame = CFrame.lookAt(
+						root.Position,
+						Vector3.new(tHrp.Position.X, root.Position.Y, tHrp.Position.Z)
+					)
+					JumpscareEvent:FireClient(plr)
+					task.delay(1.4, function()
+						if tHum and tHum.Parent then
+							tHum.Health = 0
+						end
+					end)
+					state = "wander"
+					goal = nil
+				end
+			else
+				hum.WalkSpeed = Config.WanderSpeed
+				if not goal or flatDist(goal, root.Position) < 7 or stuck > 1.5 then
+					goal = cells[rng:NextInteger(1, #cells)]
+					stuck = 0
+				end
+				if not stepToward(goal) then
+					goal = nil
+				end
+			end
+
+			local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
+			if (flat - lastFlat).Magnitude < 0.6 then
+				stuck = stuck + 0.3
+			else
+				stuck = 0
+			end
+			lastFlat = flat
+
+			if steps then
+				local v = root.AssemblyLinearVelocity
+				steps.Playing = Vector3.new(v.X, 0, v.Z).Magnitude > 2
+			end
+		end
+	end)
+end
+
+------------------------------------------------------------
+-- rodada
+------------------------------------------------------------
+function startRoundRef()
+	round = round + 1
+	local myRound = round
+	mapReady = false
+
+	for _, c in ipairs(conns) do
+		c:Disconnect()
+	end
+	conns = {}
+	if mapFolder then
+		mapFolder:Destroy()
+	end
+	mapFolder = make("Folder", { Name = "Backrooms" }, workspace)
+	blackoutActive = false
+	KeysValue.Value = 0
+	KeysNeeded.Value = Config.KeysNeeded
+
+	local info = buildMap(mapFolder)
+	buildExit(myRound)
+	placeKeys(myRound, info)
+	startAmbient(myRound)
+	spawnEntity(myRound, info)
+
+	mapReady = true
+	for _, plr in ipairs(Players:GetPlayers()) do
+		task.spawn(function()
+			plr:LoadCharacter()
+		end)
+	end
+
+	task.delay(5, function()
+		if round == myRound then
+			MessageEvent:FireAllClients(
+				("Encontre %d cartoes de acesso. NAO CORRA perto dele."):format(KeysNeeded.Value),
+				6
+			)
+		end
+	end)
+end
+
+------------------------------------------------------------
+-- jogadores
+------------------------------------------------------------
+local function hookPlayer(plr)
+	plr.CharacterAdded:Connect(function(char)
+		local hum = char:WaitForChild("Humanoid")
+		hum.Died:Connect(function()
+			task.delay(5, function()
+				if plr.Parent == Players and mapReady then
+					plr:LoadCharacter()
+				end
+			end)
+		end)
+	end)
+end
+
+for _, plr in ipairs(Players:GetPlayers()) do
+	hookPlayer(plr)
+end
+Players.PlayerAdded:Connect(function(plr)
+	hookPlayer(plr)
+	if mapReady then
+		plr:LoadCharacter()
+	end
+end)
+
+setupLighting()
+startRoundRef()
+]]></ProtectedString>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX8">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    <token name="CameraMode">1</token>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX7">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX6">
+        <Properties>
+          <string name="Name">BackroomsClient</string>
+          <ProtectedString name="Source"><![CDATA[-- BACKROOMS: CLIENTE (HUD, correr, lanterna, camera, jumpscare)
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local CAS = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local Config = require(RS:WaitForChild("Config"))
+local Remotes = RS:WaitForChild("Remotes")
+local JumpscareEvent = Remotes:WaitForChild("Jumpscare")
+local MessageEvent = Remotes:WaitForChild("Message")
+local KeysValue = Remotes:WaitForChild("Keys")
+local KeysNeeded = Remotes:WaitForChild("KeysNeeded")
+
+player.CameraMode = Enum.CameraMode.LockFirstPerson
+
+------------------------------------------------------------
+-- HUD
+------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "BackroomsHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 10
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function newText(props)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.Code
+	l.TextColor3 = Color3.fromRGB(255, 240, 150)
+	l.TextStrokeTransparency = 0.4
+	l.TextWrapped = true
+	for k, v in pairs(props) do
+		l[k] = v
+	end
+	l.Parent = gui
+	return l
+end
+
+local keysLabel = newText({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 56),
+	Size = UDim2.new(0.6, 0, 0, 30),
+	TextSize = 22,
+})
+
+local msgLabel = newText({
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.75),
+	Size = UDim2.fromScale(0.8, 0.12),
+	TextSize = 26,
+	TextTransparency = 1,
+	TextStrokeTransparency = 1,
+})
+
+local function newBar(yScale, color)
+	local back = Instance.new("Frame")
+	back.AnchorPoint = Vector2.new(0.5, 0.5)
+	back.Position = UDim2.fromScale(0.5, yScale)
+	back.Size = UDim2.fromScale(0.28, 0.012)
+	back.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	back.BackgroundTransparency = 0.3
+	back.BorderSizePixel = 0
+	back.Parent = gui
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = color
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	return fill
+end
+local staminaFill = newBar(0.94, Color3.fromRGB(255, 220, 90))
+local batteryFill = newBar(0.97, Color3.fromRGB(90, 220, 255))
+
+local function refreshKeys()
+	keysLabel.Text = ("Cartoes de acesso: %d/%d"):format(KeysValue.Value, KeysNeeded.Value)
+end
+KeysValue.Changed:Connect(refreshKeys)
+KeysNeeded.Changed:Connect(refreshKeys)
+refreshKeys()
+
+local msgToken = 0
+local function showMessage(text, dur)
+	msgToken = msgToken + 1
+	local mine = msgToken
+	msgLabel.Text = text
+	msgLabel.TextTransparency = 0
+	msgLabel.TextStrokeTransparency = 0.4
+	task.delay(dur or 3, function()
+		if mine ~= msgToken then
+			return
+		end
+		TweenService:Create(msgLabel, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end)
+end
+MessageEvent.OnClientEvent:Connect(showMessage)
+
+-- fade de entrada
+local fade = Instance.new("Frame")
+fade.Size = UDim2.fromScale(1, 1)
+fade.BackgroundColor3 = Color3.new(0, 0, 0)
+fade.BorderSizePixel = 0
+fade.ZIndex = 90
+fade.Parent = gui
+
+------------------------------------------------------------
+-- jumpscare (rosto desenhado com Frames)
+------------------------------------------------------------
+local scare = Instance.new("Frame")
+scare.Size = UDim2.fromScale(1, 1)
+scare.BackgroundColor3 = Color3.new(0, 0, 0)
+scare.BorderSizePixel = 0
+scare.ZIndex = 100
+scare.Visible = false
+scare.Parent = gui
+
+local face = Instance.new("Frame")
+face.AnchorPoint = Vector2.new(0.5, 0.5)
+face.Position = UDim2.fromScale(0.5, 0.5)
+face.Size = UDim2.fromScale(0.8, 0.8)
+face.BackgroundTransparency = 1
+face.ZIndex = 101
+face.Parent = scare
+local ar = Instance.new("UIAspectRatioConstraint")
+ar.AspectRatio = 1
+ar.Parent = face
+
+local function addRound(frame, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(radius, 0)
+	c.Parent = frame
+end
+
+local function eye(xScale)
+	local e = Instance.new("Frame")
+	e.Position = UDim2.fromScale(xScale, 0.15)
+	e.Size = UDim2.fromScale(0.2, 0.3)
+	e.BackgroundColor3 = Color3.fromRGB(255, 20, 20)
+	e.BorderSizePixel = 0
+	e.ZIndex = 102
+	e.Parent = face
+	addRound(e, 0.5)
+	local p = Instance.new("Frame")
+	p.AnchorPoint = Vector2.new(0.5, 0.5)
+	p.Position = UDim2.fromScale(0.5, 0.5)
+	p.Size = UDim2.fromScale(0.25, 0.4)
+	p.BackgroundColor3 = Color3.new(0, 0, 0)
+	p.BorderSizePixel = 0
+	p.ZIndex = 103
+	p.Parent = e
+	addRound(p, 0.5)
+end
+eye(0.2)
+eye(0.6)
+
+local mouth = Instance.new("Frame")
+mouth.Position = UDim2.fromScale(0.12, 0.58)
+mouth.Size = UDim2.fromScale(0.76, 0.3)
+mouth.BackgroundColor3 = Color3.fromRGB(20, 0, 0)
+mouth.BorderSizePixel = 0
+mouth.ZIndex = 102
+mouth.ClipsDescendants = true
+mouth.Parent = face
+addRound(mouth, 0.25)
+for i = 0, 6 do
+	local top = Instance.new("Frame")
+	top.Position = UDim2.new(0.02 + i * 0.14, 0, 0, 0)
+	top.Size = UDim2.fromScale(0.1, 0.4)
+	top.BackgroundColor3 = Color3.fromRGB(235, 230, 210)
+	top.BorderSizePixel = 0
+	top.ZIndex = 103
+	top.Parent = mouth
+	local bot = top:Clone()
+	bot.AnchorPoint = Vector2.new(0, 1)
+	bot.Position = UDim2.new(0.09 + i * 0.14, 0, 1, 0)
+	bot.Parent = mouth
+end
+
+------------------------------------------------------------
+-- estado do jogador
+------------------------------------------------------------
+local frozen = false
+local sprintHeld = false
+local stamina = 100
+local exhausted = false
+local flashOn = false
+local battery = 100
+local bobT = 0
+
+local function makeSound(id, props)
+	if not id or id == "" then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	for k, v in pairs(props or {}) do
+		s[k] = v
+	end
+	s.Parent = SoundService
+	return s
+end
+
+local tensionSound = makeSound(Config.Sounds.Tension, { Looped = true, Volume = 0 })
+local scareSound = makeSound(Config.Sounds.Jumpscare, { Volume = 10, PlaybackSpeed = 0.8 })
+local clickSound = makeSound(Config.Sounds.Click, { Volume = 1 })
+
+local cc = Instance.new("ColorCorrectionEffect")
+cc.Name = "NearEntityCC"
+cc.Parent = Lighting
+
+JumpscareEvent.OnClientEvent:Connect(function()
+	if frozen then
+		return
+	end
+	frozen = true
+	if flashOn then
+		flashOn = false
+	end
+	scare.Visible = true
+	if scareSound then
+		scareSound:Play()
+	end
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local e = os.clock() - t0
+		local s = math.min(0.4 + e * 1.2, 1.1)
+		face.Size = UDim2.fromScale(s, s)
+		face.Position = UDim2.new(0.5, math.random(-25, 25), 0.5, math.random(-25, 25))
+		scare.BackgroundColor3 = (math.floor(e * 20) % 2 == 0) and Color3.new(0, 0, 0) or Color3.fromRGB(70, 0, 0)
+	end)
+	task.delay(2.4, function()
+		conn:Disconnect()
+		scare.Visible = false
+		showMessage("Ele te pegou...", 4)
+	end)
+	task.delay(8, function()
+		frozen = false
+	end)
+end)
+
+player.CharacterAdded:Connect(function()
+	frozen = false
+	stamina = 100
+	exhausted = false
+	flashOn = false
+	fade.BackgroundTransparency = 0
+	TweenService:Create(fade, TweenInfo.new(2.5), { BackgroundTransparency = 1 }):Play()
+end)
+TweenService:Create(fade, TweenInfo.new(3), { BackgroundTransparency = 1 }):Play()
+
+------------------------------------------------------------
+-- lanterna (SpotLight preso a camera)
+------------------------------------------------------------
+local flashPart = Instance.new("Part")
+flashPart.Name = "Flashlight"
+flashPart.Anchored = true
+flashPart.CanCollide = false
+flashPart.CanQuery = false
+flashPart.CanTouch = false
+flashPart.Transparency = 1
+flashPart.Size = Vector3.new(0.2, 0.2, 0.2)
+local spot = Instance.new("SpotLight")
+spot.Face = Enum.NormalId.Front
+spot.Angle = 55
+spot.Range = 48
+spot.Brightness = 3.5
+spot.Color = Color3.fromRGB(255, 245, 215)
+spot.Shadows = true
+spot.Enabled = false
+spot.Parent = flashPart
+
+local function toggleFlash()
+	if battery <= 2 then
+		return
+	end
+	flashOn = not flashOn
+	if clickSound then
+		clickSound:Play()
+	end
+end
+
+-- botoes (teclado + botoes de toque no celular)
+CAS:BindAction("Sprint", function(_, state)
+	sprintHeld = (state == Enum.UserInputState.Begin)
+	return Enum.ContextActionResult.Pass
+end, true, Enum.KeyCode.LeftShift)
+CAS:SetTitle("Sprint", "Correr")
+CAS:SetPosition("Sprint", UDim2.new(0.62, 0, 0.45, 0))
+
+CAS:BindAction("Flashlight", function(_, state)
+	if state == Enum.UserInputState.Begin and not frozen then
+		toggleFlash()
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.KeyCode.F)
+CAS:SetTitle("Flashlight", "Lanterna")
+CAS:SetPosition("Flashlight", UDim2.new(0.62, 0, 0.2, 0))
+
+------------------------------------------------------------
+-- loop principal
+------------------------------------------------------------
+RunService.RenderStepped:Connect(function(dt)
+	local cam = workspace.CurrentCamera
+	if cam then
+		if flashPart.Parent ~= cam then
+			flashPart.Parent = cam
+		end
+		flashPart.CFrame = cam.CFrame
+	end
+
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not hum or not root or hum.Health <= 0 then
+		spot.Enabled = false
+		if tensionSound then
+			tensionSound.Volume = 0
+		end
+		return
+	end
+
+	local moving = hum.MoveDirection.Magnitude > 0.1
+
+	-- corrida / stamina
+	local wantSprint = sprintHeld and moving and not exhausted and not frozen
+	if wantSprint then
+		stamina = math.max(0, stamina - 24 * dt)
+		if stamina <= 0 then
+			exhausted = true
+		end
+	else
+		stamina = math.min(100, stamina + (moving and 10 or 18) * dt)
+		if exhausted and stamina > 30 then
+			exhausted = false
+		end
+	end
+	hum.JumpPower = 0
+	hum.JumpHeight = 0
+	if frozen then
+		hum.WalkSpeed = 0
+	elseif wantSprint then
+		hum.WalkSpeed = Config.PlayerSprintSpeed
+	else
+		hum.WalkSpeed = Config.PlayerWalkSpeed
+	end
+
+	-- lanterna / bateria
+	if flashOn then
+		battery = math.max(0, battery - 1.1 * dt)
+		if battery <= 0 then
+			flashOn = false
+		end
+	else
+		battery = math.min(100, battery + 0.45 * dt)
+	end
+	spot.Enabled = flashOn and (battery > 15 or math.random() > 0.3)
+
+	-- proximidade do monstro
+	local near = 0
+	local folder = workspace:FindFirstChild("Backrooms")
+	local ent = folder and folder:FindFirstChild("Entity")
+	local eroot = ent and (ent.PrimaryPart or ent:FindFirstChild("HumanoidRootPart"))
+	if eroot then
+		near = math.clamp(1 - (eroot.Position - root.Position).Magnitude / 60, 0, 1)
+	end
+
+	-- cabeca balancando + tremor de medo
+	bobT = bobT + dt * hum.WalkSpeed * (moving and 0.75 or 0)
+	local amp = moving and (wantSprint and 0.16 or 0.09) or 0
+	local bob = Vector3.new(math.cos(bobT * 0.5) * amp * 0.6, math.abs(math.sin(bobT * 0.5)) * amp, 0)
+	local shake = near * near * 0.25
+	local nt = os.clock() * 18
+	local sx = math.noise(nt, 0.3) * shake
+	local sy = math.noise(0.7, nt) * shake
+	hum.CameraOffset = hum.CameraOffset:Lerp(bob + Vector3.new(sx, sy, 0), math.clamp(dt * 12, 0, 1))
+
+	-- efeitos de tensao
+	if cam then
+		local targetFov = 70 + (wantSprint and 6 or 0) - near * 6
+		cam.FieldOfView = cam.FieldOfView + (targetFov - cam.FieldOfView) * math.clamp(dt * 6, 0, 1)
+	end
+	cc.TintColor = Color3.new(1, 1 - near * 0.55, 1 - near * 0.55)
+	cc.Saturation = -near * 0.6
+	if tensionSound then
+		tensionSound.Volume = math.min(near * 1.6, 3)
+		tensionSound.PlaybackSpeed = 0.7 + near * 0.6
+		if near > 0.02 and not tensionSound.IsPlaying then
+			tensionSound:Play()
+		end
+	end
+
+	-- barras
+	staminaFill.Size = UDim2.fromScale(stamina / 100, 1)
+	staminaFill.BackgroundColor3 = exhausted and Color3.fromRGB(255, 70, 70) or Color3.fromRGB(255, 220, 90)
+	batteryFill.Size = UDim2.fromScale(battery / 100, 1)
+end)
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
