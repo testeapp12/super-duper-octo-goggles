@@ -1,0 +1,360 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Item class="Workspace" referent="RBX0">
+		<Properties>
+			<string name="Name">Workspace</string>
+		</Properties>
+	</Item>
+	<Item class="ServerScriptService" referent="RBX1">
+		<Properties>
+			<string name="Name">ServerScriptService</string>
+		</Properties>
+		<Item class="Script" referent="RBX2">
+			<Properties>
+				<string name="Name">RoubeOOvo</string>
+				<ProtectedString name="Source"><![CDATA[
+-- ROUBE O OVO DOURADO DO BARÃO VON OVO (12 áreas)
+-- Atravesse as 12 áreas, roube o ovo no cofre e fuja de volta com o alarme ligado!
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local SPACING = 120
+local DEFAULT_AMBIENT = Lighting.Ambient
+
+local AREAS = {
+	{"Portão de Entrada", Color3.fromRGB(120, 120, 130)},
+	{"Jardim", Color3.fromRGB(90, 170, 80)},
+	{"Garagem", Color3.fromRGB(90, 90, 100)},
+	{"Cozinha", Color3.fromRGB(230, 220, 200)},
+	{"Biblioteca", Color3.fromRGB(130, 85, 50)},
+	{"Piscina", Color3.fromRGB(80, 170, 220)},
+	{"Adega", Color3.fromRGB(110, 40, 60)},
+	{"Laboratório", Color3.fromRGB(120, 220, 170)},
+	{"Salão dos Espelhos", Color3.fromRGB(200, 210, 230)},
+	{"Telhado", Color3.fromRGB(150, 80, 70)},
+	{"Corredor de Lasers", Color3.fromRGB(40, 40, 60)},
+	{"Cofre do Ovo", Color3.fromRGB(230, 190, 60)},
+}
+
+local alertMult = 1
+local carrier = nil
+local spawns = {}
+local cooldown = {}
+local eggDisplay, eggPrompt
+
+local world = Instance.new("Folder")
+world.Name = "Mansao"
+world.Parent = workspace
+
+local function origin(i)
+	return Vector3.new(0, 20, (i - 1) * SPACING)
+end
+
+local function mk(className, props)
+	local p = Instance.new(className)
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do
+		p[k] = v
+	end
+	p.Parent = world
+	return p
+end
+
+local function notify(player, text, color)
+	local pg = player:FindFirstChild("PlayerGui")
+	if not pg then return end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Aviso"
+	gui.ResetOnSpawn = false
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, 0, 0, 56)
+	l.Position = UDim2.new(0, 0, 0.1, 0)
+	l.BackgroundColor3 = Color3.new(0, 0, 0)
+	l.BackgroundTransparency = 0.35
+	l.TextColor3 = color or Color3.new(1, 1, 1)
+	l.TextScaled = true
+	l.Font = Enum.Font.GothamBold
+	l.Text = text
+	l.Parent = gui
+	gui.Parent = pg
+	task.delay(4, function()
+		gui:Destroy()
+	end)
+end
+
+local function broadcast(text, color)
+	for _, p in Players:GetPlayers() do
+		notify(p, text, color)
+	end
+end
+
+local function playerFromHit(hit)
+	return hit.Parent and Players:GetPlayerFromCharacter(hit.Parent)
+end
+
+local function resetHeist()
+	alertMult = 1
+	carrier = nil
+	Lighting.Ambient = DEFAULT_AMBIENT
+	if eggDisplay then
+		eggDisplay.Transparency = 0
+		eggPrompt.Enabled = true
+	end
+end
+
+local function sendTo(player, i)
+	local char = player.Character
+	if not char then return end
+	player.RespawnLocation = spawns[i]
+	player.leaderstats.Area.Value = i
+	char:PivotTo(spawns[i].CFrame + Vector3.new(0, 4, 0))
+end
+
+local function makeDeadly(part)
+	part.Touched:Connect(function(hit)
+		local hum = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 then
+			hum.Health = 0
+		end
+	end)
+end
+
+local function slider(i, z, startRight)
+	local base = origin(i) + Vector3.new(0, 4.5, z)
+	local bar = mk("Part", {
+		Name = "Barreira",
+		Size = Vector3.new(12, 8, 2),
+		Color = Color3.fromRGB(255, 60, 60),
+		Material = Enum.Material.Neon,
+	})
+	local side = startRight and 1 or -1
+	bar.Position = base + Vector3.new(side * 24, 0, 0)
+	makeDeadly(bar)
+	task.spawn(function()
+		while true do
+			side = -side
+			local t = math.max(0.8, 3 - i * 0.15) / alertMult
+			local tw = TweenService:Create(bar, TweenInfo.new(t, Enum.EasingStyle.Linear), {Position = base + Vector3.new(side * 24, 0, 0)})
+			tw:Play()
+			tw.Completed:Wait()
+		end
+	end)
+end
+
+local function spinner(i)
+	local center = origin(i) + Vector3.new(0, 2, 0)
+	local bar = mk("Part", {
+		Name = "Giratorio",
+		Size = Vector3.new(36, 2, 2),
+		Color = Color3.fromRGB(255, 140, 0),
+		Material = Enum.Material.Neon,
+	})
+	bar.Position = center + Vector3.new(0, 1.5, 0)
+	makeDeadly(bar)
+	local angle = 0
+	RunService.Heartbeat:Connect(function(dt)
+		angle += dt * (1.2 + i * 0.12) * alertMult
+		bar.CFrame = CFrame.new(center + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, angle, 0)
+	end)
+end
+
+-- Construção das 12 áreas
+for i, info in AREAS do
+	local o = origin(i)
+
+	mk("Part", {
+		Name = "Chao" .. i,
+		Size = Vector3.new(60, 1, 90),
+		Position = o,
+		Color = info[2],
+		Material = Enum.Material.SmoothPlastic,
+	})
+
+	local sp = mk("SpawnLocation", {
+		Name = "Checkpoint" .. i,
+		Size = Vector3.new(8, 1, 8),
+		Position = o + Vector3.new(0, 1, -38),
+		Color = Color3.new(1, 1, 1),
+		Transparency = 0.6,
+		Neutral = true,
+		Duration = 0,
+	})
+	spawns[i] = sp
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.new(0, 280, 0, 50)
+	bb.StudsOffset = Vector3.new(0, 7, 0)
+	bb.AlwaysOnTop = true
+	bb.Adornee = sp
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.new(1, 0, 1, 0)
+	tl.BackgroundTransparency = 1
+	tl.TextScaled = true
+	tl.Font = Enum.Font.GothamBold
+	tl.TextColor3 = Color3.new(1, 1, 1)
+	tl.TextStrokeTransparency = 0
+	tl.Text = "Área " .. i .. "/12: " .. info[1]
+	tl.Parent = bb
+	bb.Parent = sp
+
+	-- Perigos (a área 1 é só de aquecimento)
+	if i > 1 then
+		local hasSpinner = (i >= 4 and i % 2 == 0)
+		if hasSpinner then
+			spinner(i)
+			slider(i, -26, false)
+			slider(i, 26, true)
+		else
+			local n = math.ceil(i / 3)
+			for s = 1, n do
+				local z = -24 + (48 / n) * (s - 0.5)
+				slider(i, z, s % 2 == 0)
+			end
+		end
+	end
+
+	-- Portal para a próxima área
+	if i < 12 then
+		local portal = mk("Part", {
+			Name = "Portal" .. i,
+			Size = Vector3.new(10, 1, 10),
+			Position = o + Vector3.new(0, 1, 38),
+			Color = Color3.fromRGB(0, 220, 255),
+			Material = Enum.Material.Neon,
+		})
+		portal.Touched:Connect(function(hit)
+			local player = playerFromHit(hit)
+			if not player or not player:FindFirstChild("leaderstats") then return end
+			if cooldown[player] and os.clock() - cooldown[player] < 1.5 then return end
+			cooldown[player] = os.clock()
+			sendTo(player, i + 1)
+			if i + 1 == 12 then
+				notify(player, "Cofre do Ovo! Chegue até o pedestal dourado.", Color3.fromRGB(255, 215, 0))
+			end
+		end)
+	end
+end
+
+-- Cofre (área 12): pedestal, ovo e pad de fuga
+local o12 = origin(12)
+mk("Part", {
+	Name = "Pedestal",
+	Size = Vector3.new(6, 3, 6),
+	Position = o12 + Vector3.new(0, 2, 36),
+	Color = Color3.fromRGB(60, 60, 70),
+	Material = Enum.Material.Marble,
+})
+
+eggDisplay = mk("Part", {
+	Name = "OvoDourado",
+	Shape = Enum.PartType.Ball,
+	Size = Vector3.new(3, 3, 3),
+	Position = o12 + Vector3.new(0, 5, 36),
+	Color = Color3.fromRGB(255, 200, 40),
+	Material = Enum.Material.Neon,
+	CanCollide = false,
+})
+
+eggPrompt = Instance.new("ProximityPrompt")
+eggPrompt.ActionText = "Roubar o ovo"
+eggPrompt.ObjectText = "Ovo Dourado"
+eggPrompt.HoldDuration = 1.5
+eggPrompt.MaxActivationDistance = 10
+eggPrompt.RequiresLineOfSight = false
+eggPrompt.Parent = eggDisplay
+
+local escapePad = mk("Part", {
+	Name = "PadDeFuga",
+	Size = Vector3.new(14, 1, 6),
+	Position = o12 + Vector3.new(0, 1, -28),
+	Color = Color3.fromRGB(60, 255, 90),
+	Material = Enum.Material.Neon,
+})
+
+eggPrompt.Triggered:Connect(function(player)
+	if carrier then return end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	carrier = player
+	eggDisplay.Transparency = 1
+	eggPrompt.Enabled = false
+
+	local egg = Instance.new("Part")
+	egg.Name = "OvoRoubado"
+	egg.Shape = Enum.PartType.Ball
+	egg.Size = Vector3.new(1.8, 1.8, 1.8)
+	egg.Color = Color3.fromRGB(255, 200, 40)
+	egg.Material = Enum.Material.Neon
+	egg.CanCollide = false
+	egg.Massless = true
+	egg.CFrame = root.CFrame * CFrame.new(0, 0.5, 1.6)
+	egg.Parent = char
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = egg
+	weld.Parent = egg
+
+	alertMult = 2.2
+	Lighting.Ambient = Color3.fromRGB(170, 20, 20)
+	broadcast("ALARME! " .. player.Name .. " roubou o ovo! Fuja até o pad verde!", Color3.fromRGB(255, 80, 80))
+end)
+
+escapePad.Touched:Connect(function(hit)
+	local player = playerFromHit(hit)
+	if not player or player ~= carrier then return end
+	local egg = player.Character and player.Character:FindFirstChild("OvoRoubado")
+	if egg then egg:Destroy() end
+	player.leaderstats.Ovos.Value += 1
+	resetHeist()
+	broadcast(player.Name .. " fugiu com o Ovo Dourado!", Color3.fromRGB(120, 255, 120))
+	sendTo(player, 1)
+end)
+
+-- Jogadores
+local function onPlayer(player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local ovos = Instance.new("IntValue")
+	ovos.Name = "Ovos"
+	ovos.Parent = ls
+	local area = Instance.new("IntValue")
+	area.Name = "Area"
+	area.Value = 1
+	area.Parent = ls
+	ls.Parent = player
+
+	player.RespawnLocation = spawns[1]
+
+	player.CharacterAdded:Connect(function(char)
+		local hum = char:WaitForChild("Humanoid")
+		hum.Died:Connect(function()
+			if carrier == player then
+				resetHeist()
+				broadcast(player.Name .. " foi pego! O ovo voltou ao cofre.", Color3.fromRGB(255, 200, 80))
+			end
+		end)
+	end)
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in Players:GetPlayers() do
+	onPlayer(p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	cooldown[player] = nil
+	if carrier == player then
+		resetHeist()
+	end
+end)
+]]></ProtectedString>
+			</Properties>
+		</Item>
+	</Item>
+</roblox>
