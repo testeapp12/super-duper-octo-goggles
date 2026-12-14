@@ -1,0 +1,2970 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX322854742717">
+		<string name="Name">Workspace</string>
+		<bool name="FilteringEnabled">true</bool>
+		<token name="StreamingEnabled">false</token>
+		<float name="Gravity">196.2</float>
+		<Item class="Part" referent="RBX447372995384">
+			<string name="Name">Baseplate</string>
+			<bool name="Anchored">true</bool>
+			<bool name="CanCollide">true</bool>
+			<Vector3 name="size">
+				<X>512.0</X>
+				<Y>20.0</Y>
+				<Z>512.0</Z>
+			</Vector3>
+			<CoordinateFrame name="CFrame">
+				<X>0.0</X>
+				<Y>-10.0</Y>
+				<Z>0.0</Z>
+				<R00>1</R00>
+				<R01>0</R01>
+				<R02>0</R02>
+				<R10>0</R10>
+				<R11>1</R11>
+				<R12>0</R12>
+				<R20>0</R20>
+				<R21>0</R21>
+				<R22>1</R22>
+			</CoordinateFrame>
+			<Color3uint8 name="Color3uint8">2697518</Color3uint8>
+		</Item>
+		<Item class="SpawnLocation" referent="RBX898611742612">
+			<string name="Name">SpawnLocation</string>
+			<bool name="Anchored">true</bool>
+			<bool name="CanCollide">true</bool>
+			<Vector3 name="size">
+				<X>12.0</X>
+				<Y>1.0</Y>
+				<Z>12.0</Z>
+			</Vector3>
+			<CoordinateFrame name="CFrame">
+				<X>0.0</X>
+				<Y>0.5</Y>
+				<Z>120.0</Z>
+				<R00>1</R00>
+				<R01>0</R01>
+				<R02>0</R02>
+				<R10>0</R10>
+				<R11>1</R11>
+				<R12>0</R12>
+				<R20>0</R20>
+				<R21>0</R21>
+				<R22>1</R22>
+			</CoordinateFrame>
+			<Color3uint8 name="Color3uint8">10036774</Color3uint8>
+		</Item>
+	</Item>
+	<Item class="Lighting" referent="RBX457312701372">
+		<string name="Name">Lighting</string>
+		<Color3 name="Ambient">
+			<R>0</R>
+			<G>0</G>
+			<B>0</B>
+		</Color3>
+		<Color3 name="OutdoorAmbient">
+			<R>0</R>
+			<G>0</G>
+			<B>0</B>
+		</Color3>
+		<Item class="Sky" referent="RBX070757402630">
+			<string name="Name">CeuPreto</string>
+			<string name="SkyboxBk">rbxasset://textures/sky/sky512_bk.tex</string>
+			<string name="SkyboxDn">rbxasset://textures/sky/sky512_dn.tex</string>
+			<string name="SkyboxFt">rbxasset://textures/sky/sky512_ft.tex</string>
+			<string name="SkyboxLf">rbxasset://textures/sky/sky512_lf.tex</string>
+			<string name="SkyboxRt">rbxasset://textures/sky/sky512_rt.tex</string>
+			<string name="SkyboxUp">rbxasset://textures/sky/sky512_up.tex</string>
+		</Item>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX349310190571">
+		<string name="Name">ReplicatedStorage</string>
+		<Item class="Folder" referent="RBX322076435094">
+			<string name="Name">ConfiguracaoJogo</string>
+		</Item>
+		<Item class="Folder" referent="RBX865594865574">
+			<string name="Name">ShadowComplex</string>
+			<Item class="Folder" referent="RBX185510096697">
+				<string name="Name">Modulos</string>
+				<Item class="ModuleScript" referent="RBX833035642406">
+					<string name="Name">Config</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Modulo de Configuracao
+	Todos os numeros do jogo ficam aqui. Mude so este arquivo para balancear.
+]]
+
+local Config = {}
+
+-- ============================ BATERIA ============================
+Config.BATERIA = {
+	-- Sua lanterna comeca com 100% de bateria.
+	Inicial = 100,
+	-- Ela drena 1% a cada 2 segundos com a luz ligada.
+	DrenoSegundos = 2,     -- 1% a cada 2 segundos
+	DrenoPorTick = 1,      -- quantos % saem por tick
+	-- 100% / (1% a cada 2s) = 200s = 3min20s  &lt;-- fecha com o seu texto
+	-- Pilha normal recarrega 30%
+	PilhaNormal = 30,
+	-- Pilha rara (dourada) recarrega 100%, mas brilha no escuro
+	PilhaDourada = 100,
+	-- Chance de uma pilha nascer dourada
+	ChanceDourada = 0.10,
+	-- Multiplicador de duracao da lanterna especial do Xerife (o dobro)
+	MultiplicadorXerife = 2,
+}
+
+-- ============================ PARTIDA ============================
+Config.PARTIDA = {
+	DuracaoSegundos = 300,     -- 5 minutos
+	-- "tem que entrar pelo menos 2 pra comecar a partida que o tempo e 15 segundos"
+	MinimoJogadores = 2,
+	MaximoJogadores = 12,
+	ContagemSegundos = 15,
+	TempoEntreRodadas = 8,     -- tempo livre pra votarem no proximo mapa
+	ChavesNecessarias = 3,     -- Immunes precisam de 3 chaves
+	-- No mapa Mercado a lista de compras tambem tem 3 itens
+	ItensListaCompras = 3,
+	ChavesDentroDeArmarios = true,  -- parte das chaves fica trancada em armarios/salas
+}
+
+-- ============================ XERIFE ============================
+Config.XERIFE = {
+	Balas = 10,                -- "A arma tem 10 balas"
+	-- Se errar, a bala ricocheteia e pode te matar
+	RicocheteMax = 3,          -- quantas superficies a bala quica antes de sumir
+	RicocheteDano = 100,       -- dano de uma bala perdida em quem estiver na linha
+	DistanciaMaxBala = 220,
+	-- A luz da arma denuncia sua posicao (alcance do claraco)
+	AlcanceClaracoTiro = 60,
+	-- Lanterna especial: dura o dobro e brilha mais forte
+	AnguloXerife = 80,
+	AlcanceXerife = 70,
+	AnguloInocente = 55,
+	AlcanceInocente = 45,
+}
+
+-- ============================ ASSASSINO ============================
+Config.ASSASSINO = {
+	VelocidadeBase = 15,
+	VelocidadeInocente = 15,
+	-- Ele ve no escuro: nao tem lanterna e nao precisa
+	VeNoEscuro = true,
+	-- Distancia em que ele ouve a morte da lanterna (bateria zerada)
+	OuveLanternaMorrendo = 250,
+	-- Ele ouve o clique de ligar/desligar a lanterna
+	OuveCliqueLanterna = 60,
+	-- Ele ouve pegar pilha (o barulho denuncia)
+	OuvePegarPilha = 120,
+	-- "O Assassino tambem pode pegar pilhas. Mas ele nao usa. Ele quebra."
+	-- Basta ele chegar perto: a pilha some do mapa.
+	DistanciaQuebraPilha = 12,
+	-- Tempo minimo entre assassinatos (segundos)
+	CooldownAbate = 2,
+	-- Alcance do abate
+	AlcanceAbate = 9,
+}
+
+-- ============================ MAPAS ============================
+-- 3 mapas: a escola, o mercado e a creche.
+Config.MAPAS = {
+	Escola = {
+		Nome = "Escola Noturna",
+		Descricao = "Corredores, salas de aula e dois andares ligados por escadas.",
+		ModoEspecial = "Chaves",   -- 3 chaves na saida principal
+		Cor = Color3.fromRGB(70, 70, 90),
+	},
+	Mercado = {
+		Nome = "Mercado Abandonado",
+		Descricao = "Prateleiras, cameras frias e a lista de compras de 3 produtos.",
+		ModoEspecial = "Compras",  -- 3 produtos da lista para destrancar a saida
+		Cor = Color3.fromRGB(90, 80, 60),
+	},
+	Creche = {
+		Nome = "Creche Infantil",
+		Descricao = "Salas de dormir, brinquedoteca, cozinha e berecarios.",
+		ModoEspecial = "Chaves",
+		Cor = Color3.fromRGB(80, 90, 110),
+	},
+}
+Config.OrdemMapas = { "Escola", "Mercado", "Creche" }
+
+-- ============================ VISIBILIDADE / LOBBIES ============================
+Config.TELAS = {
+	--- "o Xerife e o Assassino e aleatorio aparece so na tua tela"
+	-- So o proprio jogador ve o seu papel. Anuncio de roubo de mapa e global.
+	AnunciarFimDeBateria = true,
+	AnunciarAbateGlobal = true,
+}
+
+-- modos de jogo
+Config.MODOS = {
+	Solo = { Nome = "Solo", Min = 1, Max = 1, TemAssassino = false },
+	Duplas = { Nome = "2 Jogadores", Min = 1, Max = 2 },
+	Cheio = { Nome = "12 Jogadores", Min = 1, Max = 12 },
+}
+
+return Config
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX227626211872">
+					<string name="Name">Sistemas</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Modulo de Visao e Bateria (modulo compartilhado permitido)
+	Contem a matematica do jogo: bateria, alcance de luz, calculo de ""pode ver"".
+	NAO contem comportamento por papel (isso fica no lado do servidor / cliente).
+]]
+
+local Config = require(script.Parent.Config)
+
+local Sistemas = {}
+
+-- ============================================================
+-- BATERIA
+-- ============================================================
+
+function Sistemas.duracaoTotal(papel)
+	local mult = 1
+	if papel == "Xerife" then
+		mult = Config.BATERIA.MultiplicadorXerife
+	end
+	return (Config.BATERIA.Inicial / Config.BATERIA.DrenoPorTick)
+		* Config.BATERIA.DrenoSegundos * mult
+end
+
+--- Retorna (bateria, acabouAgora)
+function Sistemas.drenar(bateria, ligada, papel)
+	if not ligada then return bateria, false end
+	local nova = bateria - Config.BATERIA.DrenoPorTick
+	if nova &lt;= 0 then
+		return 0, bateria &gt; 0
+	end
+	return nova, false
+end
+
+function Sistemas.carregar(bateria, quanto)
+	return math.min(Config.BATERIA.Inicial, bateria + quanto)
+end
+
+-- ============================================================
+-- LUZ
+-- ============================================================
+
+function Sistemas.raioLuz(papel, ligada)
+	if not ligada then return 0 end
+	if papel == "Xerife" then return Config.XERIFE.AlcanceXerife end
+	return Config.XERIFE.AlcanceInocente
+end
+
+function Sistemas.anguloLuz(papel)
+	if papel == "Xerife" then return Config.XERIFE.AnguloXerife end
+	return Config.XERIFE.AnguloInocente
+end
+
+-- ============================================================
+-- UTILITARIOS
+-- ============================================================
+
+--- Embaralha uma lista no lugar (Fisher-Yates com seed opcional)
+function Sistemas.embaralhar(lista, rng)
+	rng = rng or Random.new()
+	for i = #lista, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		lista[i], lista[j] = lista[j], lista[i]
+	end
+	return lista
+end
+
+--- Escolhe n itens de uma lista sem repetir
+function Sistemas.escolher(lista, n, rng)
+	local copia = table.clone(lista)
+	Sistemas.embaralhar(copia, rng)
+	local out = {}
+	for i = 1, math.min(n, #copia) do
+		out[i] = copia[i]
+	end
+	return out
+end
+
+--- Distribui os papeis conforme o modo
+--- modo "Solo": 1 jogador, sem assassino (sobrevivencia/exploracao)
+--- modo "Duplas": 2 jogadores -&gt; 1 Assassino, 1 Xerife  (ou 1 Assassino + 1 Inocente se so 2 e sem xerife)
+--- modo "Cheio": 1 Assassino, 1 Xerife, resto Inocentes
+function Sistemas.distribuirPapeis(jogadores, modo, rng)
+	rng = rng or Random.new()
+	local ids = table.clone(jogadores)
+	Sistemas.embaralhar(ids, rng)
+
+	local papeis = {}
+	if modo == "Solo" then
+		for _, id in ipairs(ids) do papeis[id] = "Inocente" end
+		return papeis
+	end
+
+	papeis[ids[1]] = "Assassino"
+	if #ids &gt;= 2 then
+		papeis[ids[2]] = "Xerife"
+	end
+	for i = 3, #ids do
+		papeis[ids[i]] = "Inocente"
+	end
+	return papeis
+end
+
+return Sistemas
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX210540974021">
+					<string name="Name">Mapa</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Gerador de Mapas
+	Cria os 3 cenarios (Escola, Mercado, Creche) por codigo, com:
+	- corredores e labirintos
+	- salas trancadas (armarios que precisam de passar por perto)
+	- passagens secretas
+	- pontos de spawn de chaves/produtos e de pilhas
+	Tudo em Part com Anchored = true, sem depender de assets externos.
+]]
+
+local Config = require(script.Parent.Config)
+
+local Mapa = {}
+
+-- ============================================================
+-- HELPERS
+-- ============================================================
+
+local function novoPart(nome, tamanho, cframe, cor, material)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tamanho
+	p.CFrame = cframe
+	p.Anchored = true
+	p.CanCollide = true
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Color = cor or Color3.fromRGB(120, 120, 130)
+	p.Material = material or Enum.Material.Concrete
+	p.Parent = workspace -- reposicionado depois pelo chamador
+	return p
+end
+
+-- cria um piso retangular com x1/x2 e z1/z2
+local function piso(parent, nome, x1, z1, x2, z2, y, cor)
+	local cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+	local sx, sz = math.abs(x2 - x1), math.abs(z2 - z1)
+	local p = novoPart(nome, Vector3.new(sx, 2, sz), CFrame.new(cx, y, cz), cor, Enum.Material.Concrete)
+	p.Parent = parent
+	return p
+end
+
+-- parede de altura H entre dois pontos (eixo alinhado)
+local function parede(parent, nome, x1, z1, x2, z2, altura, cor, y0)
+	local cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+	local sx, sz = math.abs(x2 - x1), math.abs(z2 - z1)
+	-- paredes precisam de espessura minima
+	if sx &lt; 1 then sx = 1 end
+	if sz &lt; 1 then sz = 1 end
+	local h = altura or 18
+	local p = novoPart(nome, Vector3.new(sx, h, sz), CFrame.new(cx, (y0 or 0) + h / 2, cz), cor, Enum.Material.Concrete)
+	p.Parent = parent
+	return p
+end
+
+-- teto opcional (nao bloqueia a camera mas escurece)
+local function teto(parent, nome, x1, z1, x2, z2, y, cor)
+	local cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+	local sx, sz = math.abs(x2 - x1), math.abs(z2 - z1)
+	local p = novoPart(nome, Vector3.new(sx, 2, sz), CFrame.new(cx, y, cz), cor, Enum.Material.Slate)
+	p.CanCollide = false
+	p.Transparency = 1
+	p.Parent = parent
+	return p
+end
+
+-- sala fechada com uma porta (abertura) virada para sul (abertura em +Z)
+local function sala(parent, nome, x1, z1, x2, z2, altura, cor, portaX, portaW)
+	altura = altura or 18
+	cor = cor or Color3.fromRGB(95, 95, 105)
+	portaW = portaW or 8
+	-- quatro paredes
+	parede(parent, nome .. "_N", x1, z1, x2, z1, altura, cor)
+	parede(parent, nome .. "_S1", x1, z2, portaX - portaW / 2, z2, altura, cor)
+	parede(parent, nome .. "_S2", portaX + portaW / 2, z2, x2, z2, altura, cor)
+	parede(parent, nome .. "_W", x1, z1, x1, z2, altura, cor)
+	parede(parent, nome .. "_E", x2, z1, x2, z2, altura, cor)
+	teto(parent, nome .. "_T", x1, z1, x2, z2, altura + 1, cor)
+	local cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+	return Vector3.new(cx, 0, cz)
+end
+
+-- armario / objeto trancado: da pra "abrir" chegando perto (ProximityPrompt)
+local function armario(parent, pos, nome, cor)
+	local p = novoPart(nome, Vector3.new(5, 8, 4), CFrame.new(pos + Vector3.new(0, 4, 0)), cor or Color3.fromRGB(60, 45, 35), Enum.Material.Wood)
+	p.Parent = parent
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Abrir"
+	prompt.ObjectText = nome
+	prompt.HoldDuration = 0.8
+	prompt.MaxActivationDistance = 9
+	prompt.Parent = p
+	return p
+end
+
+-- marcador invisivel de ponto de interesse (chave/produto/pilha/spawn)
+local function ponto(parent, nome, pos, altura)
+	local a = Instance.new("Attachment")
+	a.Name = nome
+	a.Position = Vector3.new(0, 0, 0)
+	local holder = Instance.new("Part")
+	holder.Name = nome
+	holder.Size = Vector3.new(3, 3, 3)
+	holder.CFrame = CFrame.new(pos + Vector3.new(0, (altura or 3), 0))
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.Transparency = 1
+	holder.Parent = parent
+	return holder
+end
+
+-- ============================================================
+-- CREDITO / CALIBRAGEM
+-- ============================================================
+
+function Mapa.construir(nomeMapa)
+	local raiz = Instance.new("Model")
+	raiz.Name = "Mapa_" .. nomeMapa
+	raiz.Parent = workspace
+
+	local P = Instance.new("Folder")
+	P.Name = "Brush"
+	P.Parent = raiz
+
+	local Spawns = Instance.new("Folder")
+	Spawns.Name = "Spawns"
+	Spawns.Parent = raiz
+
+	local Chaves = Instance.new("Folder")
+	Chaves.Name = "Chaves"
+	Chaves.Parent = raiz
+
+	local Pilhas = Instance.new("Folder")
+	Pilhas.Name = "Pilhas"
+	Pilhas.Parent = raiz
+
+	local Saida = Instance.new("Folder")
+	Saida.Name = "Saida"
+	Saida.Parent = raiz
+
+	local Basement = Instance.new("Folder")
+	Basement.Name = "Basement"
+	Basement.Parent = raiz
+
+	-- sempre um piso de fundo bem grande para o jogador nunca cair no vazio
+	piso(P, "PisoBase", -400, -400, 400, 400, -2, Color3.fromRGB(28, 28, 32))
+
+	if nomeMapa == "Escola" then
+		Mapa.escola(P, Spawns, Chaves, Pilhas, Saida)
+	elseif nomeMapa == "Mercado" then
+		Mapa.mercado(P, Spawns, Chaves, Pilhas, Saida)
+	else
+		Mapa.creche(P, Spawns, Chaves, Pilhas, Saida)
+	end
+
+	-- spawns de referencia (o script de spawn usa a pasta Spawns)
+	return raiz
+end
+
+-- ============================================================
+-- ESCOLA
+-- ============================================================
+
+function Mapa.escola(P, Spawns, Chaves, Pilhas, Saida)
+	local H = 18
+	local cor = Color3.fromRGB(88, 88, 100)
+
+	-- corredor central longo
+	piso(P, "Corredor", -60, -8, 60, 8, 0, Color3.fromRGB(70, 70, 78))
+	-- corredores laterais
+	piso(P, "CorrN", -8, -70, 8, 8, 0, Color3.fromRGB(70, 70, 78))
+	piso(P, "CorrS", -8, -8, 8, 70, 0, Color3.fromRGB(70, 70, 78))
+
+	-- paredes externas do corredor principal
+	parede(P, "CN1", -60, -8, 60, -8, H, cor)
+	parede(P, "CN2", -60, 8, 60, 8, H, cor)
+	parede(P, "CW1", -60, -8, -60, 8, H, cor)
+	parede(P, "CE1", 60, -8, 60, 8, H, cor)
+
+	-- corredor N/S paredes
+	parede(P, "NN1", -8, -70, -8, 8, H, cor)
+	parede(P, "NN2", 8, -70, 8, 8, H, cor)
+	parede(P, "SN1", -8, -8, -8, 70, H, cor)
+	parede(P, "SN2", 8, -8, 8, 70, H, cor)
+
+	-- sala de aulas 1 e 2 (norte)
+	local a1 = sala(P, "SalaAula1", -58, -66, -20, -12, H, cor, -39, 8)
+	local a2 = sala(P, "SalaAula2", 20, -66, 58, -12, H, cor, 39, 8)
+	-- sala de quimica e biblioteca (sul)
+	local q1 = sala(P, "Quimica", -58, 12, -22, 66, H, cor, -40, 8)
+	local q2 = sala(P, "Biblioteca", 22, 12, 58, 66, H, cor, 40, 8)
+
+	-- segunda ala (labirinto) ligada por passagem secreta no corredor norte
+	piso(P, "AlaNorte", -160, -46, -70, 46, 0, Color3.fromRGB(58, 58, 66))
+	parede(P, "AN_1", -160, -46, -70, -46, H, cor)
+	parede(P, "AN_2", -160, 46, -70, 46, H, cor)
+	parede(P, "AN_3", -160, -46, -160, 46, H, cor)
+	-- labirinto da ala norte
+	for i = 1, 6 do
+		local z = -40 + i * 14
+		parede(P, "Lab" .. i, -155, z, -100, z, H, cor)
+		parede(P, "LabB" .. i, -112, z - 7, -70, z - 7, H, cor)
+	end
+
+	-- passagem secreta: parede falsa no corredor norte
+	local falsa = parede(P, "ParedeSecreta", -60, -8, -52, -8, H, cor)
+	falsa.Name = "ParedeSecreta"
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Empurrar"
+	prompt.ObjectText = "Parede Suspeita"
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 8
+	prompt.Parent = falsa
+
+	-- sala do gerador (fim da ala norte) - contem chave 3
+	local ger = sala(P, "Gerador", -158, -20, -120, 20, H, cor, -139, 8)
+
+	-- armarios espalhados (chaves raras dentro deles)
+	armario(P, Vector3.new(-40, 0, -40), "Armario1")
+	armario(P, Vector3.new(40, 0, 40), "Armario2")
+	armario(P, Vector3.new(-140, 0, 0), "Armario3")
+	armario(P, Vector3.new(0, 0, -55), "Armario4")
+
+	-- SAIDA principal (no sul do corredor)
+	local saida = novoPart("SaidaPorta", Vector3.new(16, H, 3), CFrame.new(0, H / 2, 70), Color3.fromRGB(150, 40, 40), Enum.Material.Metal)
+	saida.Parent = P
+	ponto(Saida, "SaidaPonto", Vector3.new(0, 0, 66), 3)
+
+	-- SPAWNS
+	for i = 1, 6 do
+		ponto(Spawns, "Spawn" .. i, Vector3.new(-50 + i * 18, 0, -30 + (i % 3) * 25), 2)
+	end
+	ponto(Spawns, "SpawnAssassino", Vector3.new(-140, 0, 0), 2)
+
+	-- CHAVES em 4 locais possiveis (o jogo escolhe 3)
+	ponto(Chaves, "Local1", Vector3.new(-39, 0, -40), 3) -- SalaAula1
+	ponto(Chaves, "Local2", Vector3.new(40, 0, 40), 3)   -- Biblioteca
+	ponto(Chaves, "Local3", Vector3.new(-139, 0, 0), 3)  -- Gerador
+	ponto(Chaves, "Local4", Vector3.new(0, 0, -30), 3)   -- corredor (armario 4)
+
+	-- PILHAS: sementes de posicao (o jogo escolhe N por partida)
+	local seeds = {
+		Vector3.new(-52, 0, 0), Vector3.new(52, 0, 0), Vector3.new(0, 0, 34),
+		Vector3.new(0, 0, -62), Vector3.new(-100, 0, -20), Vector3.new(-100, 0, 20),
+		Vector3.new(-130, 0, -40), Vector3.new(-130, 0, 40), Vector3.new(-70, 0, 0),
+		Vector3.new(-30, 0, 60), Vector3.new(30, 0, -60), Vector3.new(50, 0, 0),
+	}
+	for i, v in ipairs(seeds) do ponto(Pilhas, "Seed" .. i, v, 3) end
+	return true
+end
+
+-- ============================================================
+-- MERCADO
+-- ============================================================
+
+function Mapa.mercado(P, Spawns, Chaves, Pilhas, Saida)
+	local H = 18
+	local cor = Color3.fromRGB(96, 86, 68)
+
+	-- salao principal
+	piso(P, "Salao", -80, -60, 80, 60, 0, Color3.fromRGB(74, 68, 56))
+	parede(P, "M_N", -80, -60, 80, -60, H, cor)
+	parede(P, "M_S1", -80, 60, -12, 60, H, cor)
+	parede(P, "M_S2", 12, 60, 80, 60, H, cor)
+	parede(P, "M_W", -80, -60, -80, 60, H, cor)
+	parede(P, "M_E", 80, -60, 80, 60, H, cor)
+
+	-- corredor traseiro de estoque
+	piso(P, "Estoque", -80, -110, 80, -64, 0, Color3.fromRGB(60, 56, 48))
+	parede(P, "E_N", -80, -110, 80, -110, H, cor)
+	parede(P, "E_W", -80, -110, -80, -64, H, cor)
+	parede(P, "E_E", 80, -110, 80, -64, H, cor)
+
+	-- camaras frias (4 salas trancadas ao norte)
+	local c1 = sala(P, "Camera1", -76, -106, -44, -66, H, cor, -60, 8)
+	local c2 = sala(P, "Camera2", -40, -106, -8, -66, H, cor, -24, 8)
+	local c3 = sala(P, "Camera3", 8, -106, 40, -66, H, cor, 24, 8)
+	local c4 = sala(P, "Camera4", 44, -106, 76, -66, H, cor, 60, 8)
+
+	-- prateleiras (labirinto) no salao
+	for i = 1, 8 do
+		for j = 1, 5 do
+			local x = -70 + j * 18
+			local z = -50 + i * 12
+			local pr = novoPart("Prat" .. i .. "_" .. j, Vector3.new(14, 12, 2.5), CFrame.new(x, 6, z), Color3.fromRGB(110, 100, 80), Enum.Material.Metal)
+			pr.Parent = P
+		end
+	end
+
+	-- passagem secreta: parede falsa nas camaras frias
+	local falsa = parede(P, "ParedeSecreta", -8, -66, -8, -106, H, cor)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Empurrar"
+	prompt.ObjectText = "Prateleira Solta"
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 8
+	prompt.Parent = falsa
+	falsa.Name = "ParedeSecreta"
+
+	-- caixas de estoque
+	for i = 1, 10 do
+		local cx = -70 + (i % 5) * 30
+		local cz = -100 + math.floor(i / 5) * 18
+		local c = novoPart("Caixa" .. i, Vector3.new(6, 6, 6), CFrame.new(cx, 3, cz), Color3.fromRGB(105, 78, 48), Enum.Material.WoodPlanks)
+		c.Parent = P
+	end
+
+	-- SAIDA: porta lateral no sul
+	local saida = novoPart("SaidaPorta", Vector3.new(20, H, 3), CFrame.new(0, H / 2, 60), Color3.fromRGB(150, 40, 40), Enum.Material.Metal)
+	saida.Parent = P
+	ponto(Saida, "SaidaPonto", Vector3.new(0, 0, 56), 3)
+
+	-- SPAWNS
+	for i = 1, 6 do
+		ponto(Spawns, "Spawn" .. i, Vector3.new(-60 + i * 20, 0, 40 + (i % 2) * 8), 2)
+	end
+	ponto(Spawns, "SpawnAssassino", Vector3.new(0, 0, -80), 2)
+
+	-- PRODUTOS DA LISTA: locais possiveis (o jogo escolhe 3)
+	ponto(Chaves, "Local1", Vector3.new(-60, 0, -86), 3) -- Camera1
+	ponto(Chaves, "Local2", Vector3.new(24, 0, -86), 3)  -- Camera3
+	ponto(Chaves, "Local3", Vector3.new(60, 0, -86), 3)  -- Camera4
+	ponto(Chaves, "Local4", Vector3.new(0, 0, 0), 3)      -- corredor central
+	ponto(Chaves, "Local5", Vector3.new(-40, 0, 30), 3)   -- corredor de caixas
+
+	-- PILHAS
+	local seeds = {
+		Vector3.new(-70, 0, 50), Vector3.new(70, 0, 50), Vector3.new(0, 0, -60),
+		Vector3.new(-70, 0, -90), Vector3.new(70, 0, -90), Vector3.new(0, 0, 20),
+		Vector3.new(-30, 0, -30), Vector3.new(30, 0, -30), Vector3.new(-50, 0, 0),
+		Vector3.new(50, 0, 0), Vector3.new(-24, 0, -66), Vector3.new(24, 0, -106),
+	}
+	for i, v in ipairs(seeds) do ponto(Pilhas, "Seed" .. i, v, 3) end
+	return true
+end
+
+-- ============================================================
+-- CRECHE
+-- ============================================================
+
+function Mapa.creche(P, Spawns, Chaves, Pilhas, Saida)
+	local H = 16
+	local cor = Color3.fromRGB(104, 116, 134)
+
+	piso(P, "Hall", -60, -60, 60, 60, 0, Color3.fromRGB(78, 86, 98))
+	parede(P, "C_N", -60, -60, 60, -60, H, cor)
+	parede(P, "C_S1", -60, 60, -10, 60, H, cor)
+	parede(P, "C_S2", 10, 60, 60, 60, H, cor)
+	parede(P, "C_W", -60, -60, -60, 60, H, cor)
+	parede(P, "C_E", 60, -60, 60, 60, H, cor)
+
+	-- salas de dormir (inocentes)
+	sala(P, "Dorm1", -56, -56, -14, -14, H, cor, -35, 8)
+	sala(P, "Dorm2", 14, -56, 56, -14, H, cor, 35, 8)
+	-- brinquedoteca e cozinha
+	sala(P, "Brinquedoteca", -56, 14, -14, 56, H, cor, -35, 8)
+	sala(P, "Cozinha", 14, 14, 56, 56, H, cor, 35, 8)
+
+	-- berecario (sala grande de tras, com berços)
+	piso(P, "Berecario", -70, -130, 70, -64, 0, Color3.fromRGB(70, 78, 90))
+	parede(P, "B_N", -70, -130, 70, -130, H, cor)
+	parede(P, "B_W", -70, -130, -70, -64, H, cor)
+	parede(P, "B_E", 70, -130, 70, -64, H, cor)
+
+	for i = 1, 12 do
+		local bx = -60 + (i % 6) * 24
+		local bz = -120 + math.floor(i / 6) * 22
+		local b = novoPart("Berco" .. i, Vector3.new(10, 8, 12), CFrame.new(bx, 4, bz), Color3.fromRGB(150, 150, 160), Enum.Material.WoodPlanks)
+		b.Parent = P
+	end
+
+	-- corredor circular / labirinto (paredes soltas)
+	for i = 1, 8 do
+		local a = i * math.pi / 4
+		local r = 42
+		local cx, cz = math.cos(a) * r, math.sin(a) * r
+		local w = novoPart("Muro" .. i, Vector3.new(14, H, 2), CFrame.new(cx, H / 2, cz) * CFrame.Angles(0, a, 0), cor, Enum.Material.Concrete)
+		w.Parent = P
+	end
+
+	-- passagem secreta no muro sul da brinquedoteca
+	local falsa = parede(P, "ParedeSecreta", -56, 56, -14, 56, H, cor)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Empurrar"
+	prompt.ObjectText = "Armario de Brinquedos"
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 8
+	prompt.Parent = falsa
+
+	-- armarios
+	armario(P, Vector3.new(-35, 0, -35), "Armario1")
+	armario(P, Vector3.new(35, 0, 35), "Armario2")
+	armario(P, Vector3.new(0, 0, -100), "Armario3")
+	armario(P, Vector3.new(-50, 0, 0), "Armario4")
+
+	-- SAIDA
+	local saida = novoPart("SaidaPorta", Vector3.new(18, H, 3), CFrame.new(0, H / 2, 60), Color3.fromRGB(150, 40, 40), Enum.Material.Metal)
+	saida.Parent = P
+	ponto(Saida, "SaidaPonto", Vector3.new(0, 0, 56), 3)
+
+	-- SPAWNS
+	for i = 1, 6 do
+		ponto(Spawns, "Spawn" .. i, Vector3.new(-50 + i * 20, 0, 30 + (i % 2) * 10), 2)
+	end
+	ponto(Spawns, "SpawnAssassino", Vector3.new(0, 0, -110), 2)
+
+	-- CHAVES
+	ponto(Chaves, "Local1", Vector3.new(-35, 0, -35), 3) -- Dorm1
+	ponto(Chaves, "Local2", Vector3.new(35, 0, 35), 3)   -- Cozinha
+	ponto(Chaves, "Local3", Vector3.new(0, 0, -100), 3)  -- Berecario
+	ponto(Chaves, "Local4", Vector3.new(-35, 0, 35), 3)  -- Brinquedoteca
+
+	-- PILHAS
+	local seeds = {
+		Vector3.new(-50, 0, 0), Vector3.new(50, 0, 0), Vector3.new(0, 0, 20),
+		Vector3.new(0, 0, -80), Vector3.new(-30, 0, -100), Vector3.new(30, 0, -100),
+		Vector3.new(-60, 0, -80), Vector3.new(60, 0, -80), Vector3.new(-20, 0, -30),
+		Vector3.new(20, 0, -30), Vector3.new(0, 0, -50), Vector3.new(-40, 0, 40),
+	}
+	for i, v in ipairs(seeds) do ponto(Pilhas, "Seed" .. i, v, 3) end
+	return true
+end
+
+return Mapa
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX732653336082">
+					<string name="Name">Itens</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Gerador de Pilhas e Itens
+	- Pilhas nascem em posicoes ALEATORIAS a cada partida (ninguem sabe onde estao).
+	- 30% cada (normal). Douradas = 100%, brilham no escuro, risco enorme.
+	- Pegar pilha faz barulho -&gt; o Assassino ouve.
+	- O Assassino pode pegar pilhas: ele nao usa, ele QUEBRA. A pilha some do mapa.
+	- Chaves (Escola/Creche) ou produtos da lista (Mercado) em salas diferentes.
+]]
+
+local Config = require(script.Parent.Parent:WaitForChild("Config"))
+
+local Itens = {}
+
+local function novaPart(nome, size, cf, cor, mat, trans)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = size
+	p.CFrame = cf
+	p.Anchored = true
+	p.CanCollide = false
+	p.CastShadow = false
+	p.Color = cor
+	p.Material = mat or Enum.Material.Metal
+	p.Transparency = trans or 0
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+--- Cria visual de pilha. Dourada brilha (PointLight verde/amarela visivel de longe).
+function Itens.criarPilhaVisual(parent, pos, dourada)
+	local modelo = Instance.new("Model")
+	modelo.Name = dourada and "PilhaDourada" or "Pilha"
+	modelo.Parent = parent
+
+	local cor = dourada and Color3.fromRGB(255, 205, 60) or Color3.fromRGB(60, 200, 90)
+	local corpo = novaPart("Corpo", Vector3.new(1.4, 2.6, 1.4), CFrame.new(pos + Vector3.new(0, 2.4, 0)), cor, Enum.Material.Neon)
+	corpo.Parent = modelo
+
+	local topo = novaPart("Topo", Vector3.new(0.7, 0.5, 0.7), CFrame.new(pos + Vector3.new(0, 3.9, 0)), Color3.fromRGB(200, 200, 200), Enum.Material.Metal)
+	topo.Parent = modelo
+
+	local luz = Instance.new("PointLight")
+	if dourada then
+		-- "Pilhas raras (douradas) ... brilham no escuro. Pegar uma e um risco enorme."
+		luz.Brightness = 3.5
+		luz.Range = 26
+		luz.Color = Color3.fromRGB(255, 210, 90)
+	else
+		luz.Brightness = 0.8
+		luz.Range = 8
+		luz.Color = Color3.fromRGB(80, 220, 120)
+	end
+	luz.Parent = corpo
+
+	local anexo = Instance.new("Attachment")
+	anexo.Name = "PontoInteracao"
+	anexo.Parent = corpo
+
+	modelo.PrimaryPart = corpo
+	return modelo
+end
+
+--- Cria visual de chave (Escola / Creche)
+function Itens.criarChaveVisual(parent, pos, indice)
+	local modelo = Instance.new("Model")
+	modelo.Name = "Chave" .. indice
+	modelo.Parent = parent
+
+	local corpo = novaPart("Corpo", Vector3.new(1.2, 3.4, 1.2), CFrame.new(pos + Vector3.new(0, 2.6, 0)), Color3.fromRGB(230, 200, 70), Enum.Material.Neon)
+	corpo.Shape = Enum.PartType.Cylinder
+	corpo.Parent = modelo
+
+	local luz = Instance.new("PointLight")
+	luz.Brightness = 1.6
+	luz.Range = 12
+	luz.Color = Color3.fromRGB(240, 215, 90)
+	luz.Parent = corpo
+
+	modelo.PrimaryPart = corpo
+	return modelo
+end
+
+--- Cria visual de produto da lista de compras (Mercado)
+function Itens.criarProdutoVisual(parent, pos, indice, nomeProduto)
+	local modelo = Instance.new("Model")
+	modelo.Name = "Produto" .. indice
+	modelo.Parent = parent
+
+	local caixa = novaPart("Caixa", Vector3.new(2.4, 2.4, 2.4), CFrame.new(pos + Vector3.new(0, 2.0, 0)), Color3.fromRGB(240, 240, 245), Enum.Material.SmoothPlastic)
+	caixa.Parent = modelo
+
+	local etiqueta = Instance.new("SurfaceGui")
+	etiqueta.Face = Enum.NormalId.Front
+	local texto = Instance.new("TextLabel")
+	texto.Size = UDim2.fromScale(1, 1)
+	texto.BackgroundTransparency = 1
+	texto.Text = nomeProduto or ("Item " .. indice)
+	texto.TextScaled = true
+	texto.Font = Enum.Font.GothamBold
+	texto.TextColor3 = Color3.fromRGB(30, 30, 30)
+	texto.Parent = etiqueta
+	etiqueta.Parent = caixa
+
+	local luz = Instance.new("PointLight")
+	luz.Brightness = 1.2
+	luz.Range = 10
+	luz.Color = Color3.fromRGB(220, 230, 255)
+	luz.Parent = caixa
+
+	modelo.PrimaryPart = caixa
+	return modelo
+end
+
+--- Sorteia posicoes de pilhas a partir das sementes do mapa
+function Itens.sortearPilhas(seeds, quantidade, rng)
+	rng = rng or Random.new()
+	local copia = {}
+	for _, s in ipairs(seeds) do table.insert(copia, s.Position) end
+	for i = #copia, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		copia[i], copia[j] = copia[j], copia[i]
+	end
+	local out = {}
+	for i = 1, math.min(quantidade, #copia) do
+		local dourada = rng:NextNumber() &lt; Config.BATERIA.ChanceDourada
+		table.insert(out, { posicao = copia[i], dourada = dourada })
+	end
+	return out
+end
+
+--- Sorteia quais locais terao a chave / produto (em salas diferentes)
+function Itens.sortearLocais(locais, quantidade, rng)
+	rng = rng or Random.new()
+	local copia = {}
+	for _, s in ipairs(locais) do table.insert(copia, s.Position) end
+	for i = #copia, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		copia[i], copia[j] = copia[j], copia[i]
+	end
+	local out = {}
+	for i = 1, math.min(quantidade, #copia) do
+		table.insert(out, copia[i])
+	end
+	return out
+end
+
+--- Lista de compras do Mercado (3 produtos)
+Itens.ListaMercado = {
+	{ nome = "Leite",      id = "leite" },
+	{ nome = "Pao",        id = "pao" },
+	{ nome = "Arroz",      id = "arroz" },
+	{ nome = "Feijao",     id = "feijao" },
+	{ nome = "Macarrao",   id = "macarrao" },
+	{ nome = "Sabao",      id = "sabao" },
+	{ nome = "Ovos",       id = "ovos" },
+	{ nome = "Cafe",       id = "cafe" },
+	{ nome = "Acucar",     id = "acucar" },
+	{ nome = "Papel",      id = "papel" },
+}
+
+function Itens.sortearLista(quantidade, rng)
+	rng = rng or Random.new()
+	local copia = table.clone(Itens.ListaMercado)
+	for i = #copia, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		copia[i], copia[j] = copia[j], copia[i]
+	end
+	local out = {}
+	for i = 1, math.min(quantidade, #copia) do
+		table.insert(out, copia[i])
+	end
+	return out
+end
+
+return Itens
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX433710289900">
+					<string name="Name">Bateria</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Sistema de Bateria
+	Coracao do terror. Roda no servidor (autoridade) e replica no cliente.
+
+	Regras:
+	 - Lanca com 100% de bateria.
+	 - Drena 1% a cada 2 segundos com a luz ligada  =&gt; 200s = 3min20s.
+	 - Xerife tem lanterna especial: dura o DOBRO (400s).
+	 - Pode desligar pra economizar (nao drena, mas nao ve nada).
+	 - Pilha normal = +30%. Pilha dourada = +100%, mas brilha no escuro.
+	 - Pegar pilha faz barulho: o Assassino ouve.
+	 - Quando zera, o som da lanterna morrendo denuncia a posicao.
+]]
+
+local Config = require(script.Parent.Parent:WaitForChild("Config"))
+local Sistemas = require(script.Parent.Parent:WaitForChild("Sistemas"))
+
+local Bateria = {}
+Bateria.__index = Bateria
+
+-- estado global por jogador
+local estados = {}   -- [player] = { bateria, ligada, papel, morreuEm }
+local eventos = {}   -- eventos de som para os outros sistemas
+
+local function agora()
+	return os.clock()
+end
+
+function Bateria.iniciarServidor(pastaScripts)
+	local Jogadores = game:GetService("Players")
+
+	local function novoEstado(player)
+		local papel = player:GetAttribute("Papel") or "Inocente"
+		return {
+			bateria = Config.BATERIA.Inicial,
+			ligada = true,
+			papel = papel,
+			zerei = false,
+			ultimoTick = agora(),
+		}
+	end
+
+	local function aplicar(player, st)
+		player:SetAttribute("Bateria", math.floor(st.bateria + 0.5) / 100) -- 0..1 para a UI
+		player:SetAttribute("BateriaPorcento", math.floor(st.bateria + 0.5))
+		player:SetAttribute("LanternaLigada", st.ligada)
+	end
+
+	function Bateria.registrarJogador(player)
+		estados[player] = novoEstado(player)
+		aplicar(player, estados[player])
+	end
+
+	function Bateria.removerJogador(player)
+		estados[player] = nil
+	end
+
+	function Bateria.estado(player)
+		return estados[player]
+	end
+
+	function Bateria.papel(player)
+		local st = estados[player]
+		return st and st.papel or "Inocente"
+	end
+
+	--- Recarrega a lanterna do jogador com uma pilha
+	function Bateria.recarregar(player, dourada)
+		local st = estados[player]
+		if not st then return false end
+		if st.bateria &gt;= Config.BATERIA.Inicial then return false end
+		local ganho = dourada and Config.BATERIA.PilhaDourada or Config.BATERIA.PilhaNormal
+		st.bateria = Sistemas.carregar(st.bateria, ganho)
+		st.zerei = false
+		aplicar(player, st)
+		return true
+	end
+
+	--- Liga/desliga a lanterna (economia)
+	function Bateria.alternarLuz(player)
+		local st = estados[player]
+		if not st then return end
+		if st.bateria &lt;= 0 then return end -- sem bateria nao tem o que ligar
+		st.ligada = not st.ligada
+		aplicar(player, st)
+		-- o clique da lanterna faz barulho
+		eventos.clique(player, st.ligada)
+	end
+
+	function Bateria.ligar(player, estado)
+		local st = estados[player]
+		if not st then return end
+		if st.bateria &lt;= 0 and estado then return end
+		st.ligada = estado and true or false
+		aplicar(player, st)
+	end
+
+	-- loop de drenagem (10 Hz internamente, mas drena a cada 2s)
+	task.spawn(function()
+		local passo = 0.25
+		while true do
+			task.wait(passo)
+			local t = agora()
+			for player, st in pairs(estados) do
+				if player.Parent and st.ligada and st.bateria &gt; 0 then
+					if t - st.ultimoTick &gt;= Config.BATERIA.DrenoSegundos then
+						st.ultimoTick = t
+						local antes = st.bateria
+						st.bateria = math.max(0, st.bateria - Config.BATERIA.DrenoPorTick)
+						if antes &gt; 0 and st.bateria &lt;= 0 then
+							-- O som da lanterna morrendo e unico: o Assassino sabe.
+							st.ligada = false
+							st.zerei = true
+							eventos.lanternaMorreu(player)
+						end
+						aplicar(player, st)
+					end
+				else
+					st.ultimoTick = t
+				end
+			end
+		end
+	end)
+
+	-- API de eventos (outros sistemas assinam)
+	function Bateria.onCliqueLuz(fn)
+		local antigo = eventos.clique
+		eventos.clique = function(p, ligada) if antigo then antigo(p, ligada) end fn(p, ligada) end
+	end
+	function Bateria.onLanternaMorreu(fn)
+		local antigo = eventos.lanternaMorreu
+		eventos.lanternaMorreu = function(p) if antigo then antigo(p) end fn(p) end
+	end
+
+	-- REMOTE: cliente pede pra alternar a luz
+	local Remotos = pastaScripts:WaitForChild("Remotos")
+	local alternar = Remotos:WaitForChild("AlternarLanterna")
+	alternar.OnServerEvent:Connect(function(player)
+		Bateria.alternarLuz(player)
+	end)
+
+	-- Avisa o cliente pra atualizar a UI (opcional: attributes replicam sozinhos)
+	Jogadores.PlayerRemoving:Connect(Bateria.removerJogador)
+
+	return Bateria
+end
+
+return Bateria
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX984767019072">
+					<string name="Name">Efeitos</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Efeitos de Terror
+	- Escuridao total: Sky preta, sem ambience, sem sombras.
+	- Espectador/nao-jogador nao ve nada.
+	- Coracao batendo quando a bateria esta baixa.
+	- O Assassino NAO tem lanterna: nao precisa.
+]]
+
+local Config = require(script.Parent:WaitForChild("Config"))
+
+local Efeitos = {}
+
+local function setFog(prop, valor)
+	local Lighting = game:GetService("Lighting")
+	Lighting[prop] = valor
+end
+
+function Efeitos.instalarEscuridaoTotal()
+	local Lighting = game:GetService("Lighting")
+
+	local sky = Lighting:FindFirstChild("CeuPreto")
+	if not sky then
+		sky = Instance.new("Sky")
+		sky.Name = "CeuPreto"
+		sky.SkyboxBk = "rbxasset://textures/sky/sky512_bk.tex"
+		sky.SkyboxDn = "rbxasset://textures/sky/sky512_dn.tex"
+		sky.SkyboxFt = "rbxasset://textures/sky/sky512_ft.tex"
+		sky.SkyboxLf = "rbxasset://textures/sky/sky512_lf.tex"
+		sky.SkyboxRt = "rbxasset://textures/sky/sky512_rt.tex"
+		sky.SkyboxUp = "rbxasset://textures/sky/sky512_up.tex"
+		sky.Parent = Lighting
+	end
+
+	Lighting.Ambient = Color3.fromRGB(0, 0, 0)
+	Lighting.OutdoorAmbient = Color3.fromRGB(0, 0, 0)
+	Lighting.Brightness = 0
+	Lighting.EnvironmentDiffuseScale = 0
+	Lighting.EnvironmentSpecularScale = 0
+	Lighting.GlobalShadows = true
+	Lighting.ClockTime = 0
+	Lighting.GeographicLatitude = 0
+	Lighting.FogEnd = 90
+	Lighting.FogStart = 8
+	Lighting.FogColor = Color3.fromRGB(0, 0, 0)
+	Lighting.ShadowSoftness = 0
+
+	for _, nome in ipairs({ "Atmosphere", "Bloom", "ColorCorrection", "Blur" }) do
+		local e = Lighting:FindFirstChild(nome)
+		if e then e:Destroy() end
+	end
+end
+
+function Efeitos.instalarPastaConfig(pasta)
+	-- pasta de valores de configuracao replicados para o cliente
+	local valores = {
+		BateriaInicial = Config.BATERIA.Inicial,
+		DrenoSegundos = Config.BATERIA.DrenoSegundos,
+		PilhaNormal = Config.BATERIA.PilhaNormal,
+		PilhaDourada = Config.BATERIA.PilhaDourada,
+		DuracaoPartida = Config.PARTIDA.DuracaoSegundos,
+		Contagem = Config.PARTIDA.ContagemSegundos,
+		MinimoJogadores = Config.PARTIDA.MinimoJogadores,
+		Chaves = Config.PARTIDA.ChavesNecessarias,
+		BalasXerife = Config.XERIFE.Balas,
+		AlcanceInocente = Config.XERIFE.AlcanceInocente,
+		AlcanceXerife = Config.XERIFE.AlcanceXerife,
+		AnguloInocente = Config.XERIFE.AnguloInocente,
+		AnguloXerife = Config.XERIFE.AnguloXerife,
+	}
+	for nome, valor in pairs(valores) do
+		local v = Instance.new("NumberValue")
+		v.Name = nome
+		v.Value = valor
+		v.Parent = pasta
+	end
+end
+
+return Efeitos
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX487430728329">
+					<string name="Name">Rodada</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Lobby, Votacao e Controle de Rodada
+	- Escolha de modo: Solo / 2 Jogadores / 12 Jogadores.
+	- Escolha do mapa (votacao entre rodadas) da proxima rodada.
+	- Minimo 2 jogadores para comecar, contagem de 15 segundos.
+	- Partida de 5 minutos.
+	- O papel (Xerife/Assassino/Inocente) e aleatorio e aparece SO na tela de cada um.
+]]
+
+local Config = require(script.Parent.Config)
+local Sistemas = require(script.Parent.Sistemas)
+local Bateria = require(script.Parent.Bateria)
+local Mapa = require(script.Parent.Mapa)
+local Itens = require(script.Parent.Itens)
+
+local Rodada = {}
+
+local Estado = {
+	fase = "Lobby",          -- Lobby | Contagem | Jogando | FimDeRodada
+	modo = "Cheio",
+	mapaAtual = "Escola",
+	motivoEscolhaMapa = "padrao",
+	votosProximoMapa = {},   -- [player] = "Escola" | "Mercado" | "Creche"
+	participantes = {},
+	papeis = {},
+	tempoRestante = 0,
+	rng = Random.new(),
+}
+
+Rodada.Estado = Estado
+
+-- ============================================================
+-- REMOTOS
+-- ============================================================
+
+local function criarRemotos(parent)
+	local Remotos = Instance.new("Folder")
+	Remotos.Name = "Remotos"
+	Remotos.Parent = parent
+
+	local nomes = {
+		"AlternarLanterna",   -- cliente -&gt; servidor (economia)
+		"PegarPilha",         -- cliente -&gt; servidor (pegar pilha; faz barulho)
+		"AtirarXerife",       -- cliente -&gt; servidor
+		"AtacarAssassino",    -- cliente -&gt; servidor
+		"InteragirObjeto",
+		"DefinirModo",        -- cliente -&gt; servidor (Solo / Duplas / Cheio)
+		"VotarMapa",          -- cliente -&gt; servidor (proximo mapa)
+		"IniciarContagem",
+		"EventoCliente",      -- servidor -&gt; cliente (toasts, sons, alertas privados)
+		"AtualizarHUD",       -- servidor -&gt; cliente (bateria, chaves, lista)
+		"TrocarPapel",        -- servidor -&gt; cliente (aviso privado do papel)
+		"FimDePartida",       -- servidor -&gt; cliente
+	}
+	for _, n in ipairs(nomes) do
+		local ev
+		if n == "AlternarLanterna" or n == "PegarPilha" or n == "AtirarXerife"
+			or n == "AtacarAssassino" or n == "InteragirObjeto" or n == "DefinirModo"
+			or n == "VotarMapa" or n == "IniciarContagem" then
+			ev = Instance.new("RemoteEvent")
+		else
+			ev = Instance.new("RemoteEvent")
+		end
+		ev.Name = n
+		ev.Parent = Remotos
+	end
+	return Remotos
+end
+
+-- ============================================================
+-- HUD / AVISOS
+-- ============================================================
+
+local RemotosRef
+
+local function aviso(player, texto, tipo, duracao)
+	if RemotosRef then
+		RemotosRef.EventoCliente:FireClient(player, {
+			tipo = tipo or "info",
+			texto = texto,
+			duracao = duracao or 4,
+		})
+	end
+end
+
+local function avisoGlobal(texto, tipo)
+	if RemotosRef then
+		RemotosRef.EventoCliente:FireAllClients({ tipo = tipo or "info", texto = texto, duracao = 5 })
+	end
+end
+
+-- ============================================================
+-- CICLO DE RODADA
+-- ============================================================
+
+local function limparMapa()
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj.Name:sub(1, 5) == "Mapa_" or obj.Name == "PilhasAtivas" or obj.Name == "ItensAtivos" then
+			obj:Destroy()
+		end
+	end
+end
+
+local function escolherMapa()
+	-- "tambem da pra escolher o mapa da proxima rodada"
+	if Estado.motivoEscolhaMapa == "voto" then
+		local contagem = {}
+		for _, m in ipairs(Config.OrdemMapas) do contagem[m] = 0 end
+		for _, m in pairs(Estado.votosProximoMapa) do
+			contagem[m] = (contagem[m] or 0) + 1
+		end
+		local melhor, melhorN = nil, -1
+		-- ordem de prioridade fixa pra desempate
+		for _, m in ipairs(Config.OrdemMapas) do
+			if contagem[m] &gt; melhorN then melhor, melhorN = m, contagem[m] end
+		end
+		if melhor and melhorN &gt; 0 then
+			Estado.mapaAtual = melhor
+			return
+		end
+	end
+	Estado.mapaAtual = Config.OrdemMapas[Estado.rng:NextInteger(1, #Config.OrdemMapas)]
+end
+
+local function pontosDaPasta(pasta)
+	local out = {}
+	for _, c in ipairs(pasta:GetChildren()) do
+		table.insert(out, c)
+	end
+	return out
+end
+
+local function limparCorpo(player)
+	local char = player.Character
+	if not char then return end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then hum.Health = hum.MaxHealth end
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	if raiz then
+		local humanoid = char:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.WalkSpeed = Config.ASSASSINO.VelocidadeInocente
+			humanoid.JumpPower = 40
+		end
+	end
+end
+
+local function posicionar(player, pos)
+	local char = player.Character
+	if not char then return end
+	local raiz = char:FindFirstChild("HumanoidRootPart") or char:WaitForChild("HumanoidRootPart", 5)
+	if raiz then
+		raiz.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
+	end
+end
+
+local function prepararPilhasAtivas(raizMapa, sementes)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "PilhasAtivas"
+	pasta.Parent = workspace
+
+	local quantas = math.min(8, #sementes)
+	local colocadas = Itens.sortearPilhas(sementes, quantas, Estado.rng)
+	local lista = {}
+	for i, dado in ipairs(colocadas) do
+		local modelo = Itens.criarPilhaVisual(pasta, dado.posicao, dado.dourada)
+		table.insert(lista, modelo)
+	end
+	Estado.pilhas = lista
+	return lista
+end
+
+--- Sorteia chaves (ou produtos) em salas diferentes
+local function prepararObjetivos(raizMapa, pastaChaves, modoEspecial)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "ItensAtivos"
+	pasta.Parent = workspace
+
+	local locais = pontosDaPasta(pastaChaves)
+	local n = Config.PARTIDA.ChavesNecessarias
+	local escolhidos = Itens.sortearLocais(locais, math.min(n, #locais), Estado.rng)
+
+	local out = {}
+	for i, pos in ipairs(escolhidos) do
+		local modelo
+		if modoEspecial == "Compras" then
+			local produto = Itens.sortearLista(n, Estado.rng)[i]
+			modelo = Itens.criarProdutoVisual(pasta, pos, i, produto and produto.nome or nil)
+			modelo:SetAttribute("ItemId", produto and produto.id or "item" .. i)
+		else
+			modelo = Itens.criarChaveVisual(pasta, pos, i)
+		end
+		modelo:SetAttribute("Pegou", false)
+		table.insert(out, modelo)
+	end
+	Estado.objetivos = out
+	Estado.objetivosPegos = 0
+	return out
+end
+
+local function iniciarRodada()
+	Estado.fase = "Jogando"
+	Estado.tempoRestante = Config.PARTIDA.DuracaoSegundos
+	Estado.objetivosPegos = 0
+
+	local Jogadores = game:GetService("Players")
+	local participantes = {}
+	for _, p in ipairs(Jogadores:GetPlayers()) do
+		if p:GetAttribute("EmJogo") then table.insert(participantes, p) end
+	end
+	Estado.participantes = participantes
+
+	if #participantes &lt; Config.PARTIDA.MinimoJogadores and Estado.modo ~= "Solo" then
+		Estado.fase = "Lobby"
+		avisoGlobal("Poucos jogadores. Precisa de pelo menos " .. Config.PARTIDA.MinimoJogadores .. " para comecar.", "erro")
+		return
+	end
+
+	limparMapa()
+	escolherMapa()
+	local raiz = Mapa.construir(Estado.mapaAtual)
+	Estado.raizMapa = raiz
+
+	local Spawns = raiz:WaitForChild("Spawns")
+	local Chaves = raiz:WaitForChild("Chaves")
+	local Pilhas = raiz:WaitForChild("Pilhas")
+	local modoEspecial = Config.MAPAS[Estado.mapaAtual].ModoEspecial
+
+	-- papeis aleatorios
+	local ids = {}
+	for _, p in ipairs(participantes) do table.insert(ids, p.UserId) end
+	local papeisPorId = Sistemas.distribuirPapeis(ids, Estado.modo, Estado.rng)
+
+	local spawnsInocente = pontosDaPasta(Spawns)
+
+	for _, p in ipairs(participantes) do
+		local papel = papeisPorId[p.UserId] or "Inocente"
+		-- Solo: sem assassino
+		if Estado.modo == "Solo" then papel = "Inocente" end
+		if #participantes == 1 and Estado.modo ~= "Solo" then papel = "Inocente" end
+		p:SetAttribute("Papel", papel)
+		Estado.papeis[p] = papel
+		Bateria.registrarJogador(p)
+		remontarPersonagem(p, papel)
+	end
+
+	-- posicionamento
+	local iAss = 0
+	for _, p in ipairs(participantes) do
+		if Estado.papeis[p] == "Assassino" then
+			local posAss = Spawns:FindFirstChild("SpawnAssassino")
+			posicionar(p, posAss and posAss.Position or Vector3.new(0, 0, -100))
+		else
+			iAss = iAss + 1
+			local s = spawnsInocente[((iAss - 1) % math.max(1, #spawnsInocente)) + 1]
+			posicionar(p, s and s.Position or Vector3.new(0, 0, 100))
+		end
+		aviso(p, "Voce e " .. string.upper(Estado.papeis[p]), Estado.papeis[p] == "Assassino" and "assassino" or (Estado.papeis[p] == "Xerife" and "xerife" or "inocente"), 6)
+		-- O papel aparece SO na tela de cada jogador
+		if RemotosRef then
+			RemotosRef.TrocarPapel:FireClient(p, Estado.papeis[p], Estado.mapaAtual)
+		end
+	end
+
+	prepararPilhasAtivas(raiz, pontosDaPasta(Pilhas))
+	prepararObjetivos(raiz, Chaves, modoEspecial)
+
+	-- HUD inicial
+	local lista = {}
+	if modoEspecial == "Compras" then
+		for _, obj in ipairs(Estado.objetivos) do
+			table.insert(lista, obj:GetAttribute("ItemId"))
+		end
+	end
+	for _, p in ipairs(participantes) do
+		RemotosRef.AtualizarHUD:FireClient(p, {
+			fase = "Jogando",
+			mapa = Estado.mapaAtual,
+			nomeMapa = Config.MAPAS[Estado.mapaAtual].Nome,
+			objetivos = Config.PARTIDA.ChavesNecessarias,
+			pegou = 0,
+			tempo = Estado.tempoRestante,
+			lista = lista,
+			papel = Estado.papeis[p],
+		})
+	end
+	avisoGlobal("A porta trancou. " .. Config.MAPAS[Estado.mapaAtual].Nome .. " - boa sorte.", "inicio")
+end
+
+function remontarPersonagem(player, papel)
+	local char = player.Character
+	if not char then return end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = (papel == "Assassino") and Config.ASSASSINO.VelocidadeBase or Config.ASSASSINO.VelocidadeInocente
+	end
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	if papel == "Assassino" and raiz then
+		-- marca visual opcional (nao visivel de longe no escuro)
+		local hl = char:FindFirstChild("MarcaAssassino")
+		if not hl then
+			hl = Instance.new("Highlight")
+			hl.Name = "MarcaAssassino"
+			hl.OutlineColor = Color3.fromRGB(120, 0, 0)
+			hl.OutlineTransparency = 1
+			hl.FillTransparency = 1
+			hl.Parent = char
+		end
+	end
+end
+
+-- ============================================================
+-- LOOP PRINCIPAL
+-- ============================================================
+
+function Rodada.iniciar(pastaScripts)
+	RemotosRef = criarRemotos(pastaScripts)
+
+	local Jogadores = game:GetService("Players")
+
+	-- connecta remotos
+	RemotosRef.IniciarContagem.OnServerEvent:Connect(function(player)
+		if Estado.fase == "Lobby" then
+			Rodada.contar()
+		end
+	end)
+
+	RemotosRef.DefinirModo.OnServerEvent:Connect(function(player, modo)
+		if Estado.fase ~= "Lobby" and Estado.fase ~= "FimDeRodada" then return end
+		if Config.MODOS[modo] then
+			Estado.modo = modo
+			avisoGlobal("Modo definido: " .. Config.MODOS[modo].Nome, "info")
+		end
+	end)
+
+	RemotosRef.VotarMapa.OnServerEvent:Connect(function(player, mapa)
+		if Config.MAPAS[mapa] then
+			Estado.votosProximoMapa[player] = mapa
+			aviso(player, "Voto registrado: " .. Config.MAPAS[mapa].Nome, "info", 2)
+		end
+	end)
+
+	RemotosRef.PegarPilha.OnServerEvent:Connect(function(player, pilhaModelo)
+		Rodada.pegarPilha(player, pilhaModelo)
+	end)
+
+	-- loop
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if Estado.fase == "Jogando" then
+				Estado.tempoRestante = Estado.tempoRestante - 1
+				for _, p in ipairs(Estado.participantes) do
+					if p.Parent then
+						RemotosRef.AtualizarHUD:FireClient(p, {
+							fase = "Jogando",
+							mapa = Estado.mapaAtual,
+							tempo = Estado.tempoRestante,
+							objetivos = Config.PARTIDA.ChavesNecessarias,
+							pegou = Estado.objetivosPegos,
+						})
+					end
+				end
+				if Estado.tempoRestante &lt;= 0 then
+					Rodada.finalizar("tempo", nil)
+				end
+			elseif Estado.fase == "FimDeRodada" then
+				Estado.tempoRestante = Estado.tempoRestante - 1
+				if Estado.tempoRestante &lt;= 0 then
+					Estado.fase = "Lobby"
+					-- usa os votos da rodada anterior para escolher o proximo mapa
+					Estado.motivoEscolhaMapa = "voto"
+					Estado.votosProximoMapa = {}
+					avisoGlobal("Escolham o proximo mapa e apertem jogar.", "info")
+				end
+			end
+		end
+	end)
+end
+
+-- ============================================================
+-- CONTAGEM DE 15 SEGUNDOS
+-- ============================================================
+
+function Rodada.contar()
+	if Estado.fase ~= "Lobby" then return end
+	Estado.fase = "Contagem"
+	Estado.tempoRestante = Config.PARTIDA.ContagemSegundos
+
+	local Jogadores = game:GetService("Players")
+	task.spawn(function()
+		local restante = Config.PARTIDA.ContagemSegundos
+		while restante &gt; 0 do
+			local n = 0
+			for _, p in ipairs(Jogadores:GetPlayers()) do
+				if p:GetAttribute("EmJogo") then n = n + 1 end
+			end
+			if n &lt; Config.PARTIDA.MinimoJogadores and Estado.modo ~= "Solo" then
+				Estado.fase = "Lobby"
+				avisoGlobal("Cancelado: saiu gente. Precisa de " .. Config.PARTIDA.MinimoJogadores .. " jogadores.", "erro")
+				return
+			end
+			avisoGlobal("Comecando em " .. restante .. "...", "contagem")
+			restante = restante - 1
+			task.wait(1)
+		end
+		iniciarRodada()
+	end)
+end
+
+-- ============================================================
+-- PILHAS
+-- ============================================================
+
+function Rodada.pegarPilha(player, pilhaModelo)
+	if tipoDePilhaEhInvalido(pilhaModelo) then return end
+end
+
+function tipoDePilhaEhInvalido(m)
+	return m == nil or not m.Parent
+end
+
+function Rodada.registrarPilha(player, modelo, dourada)
+	if not modelo or not modelo.Parent then return end
+	modelo:Destroy()
+	if Bateria.recarregar(player, dourada) then
+		aviso(player, dourada and "Pilha DOURADA: +100% de bateria!" or "Pilha: +30% de bateria!", "pilha", 3)
+		-- fazer barulho: o Assassino ouve
+		Rodada.assassinoOuve(player, "pegou pilha")
+	end
+end
+
+-- ============================================================
+-- FINALIZACAO
+-- ============================================================
+
+function Rodada.finalizar(motivo, vencedor)
+	if Estado.fase ~= "Jogando" then return end
+	Estado.fase = "FimDeRodada"
+	Estado.tempoRestante = Config.PARTIDA.TempoEntreRodadas
+	local Jogadores = game:GetService("Players")
+
+	local texto
+	if motivo == "fuga" then
+		texto = "FUGA! Os sobreviventes escapararam do complexo."
+	elseif motivo == "abate" then
+		texto = "FIM: o Assassino limpou o complexo."
+	else
+		texto = "TEMPO ESGOTADO: ninguem escapou."
+	end
+	for _, p in ipairs(Jogadores:GetPlayers()) do
+		RemotosRef.FimDePartida:FireClient(p, { motivo = motivo, texto = texto, mapa = Estado.mapaAtual })
+	end
+	avisoGlobal(texto .. " Escolham o mapa da proxima rodada.", "fim")
+end
+
+--- Chamado quando alguem pega chave/produto
+function Rodada.registrarObjetivo(player, modelo)
+	if not modelo or not modelo.Parent then return end
+	modelo:Destroy()
+	Estado.objetivosPegos = (Estado.objetivosPegos or 0) + 1
+	local faltam = Config.PARTIDA.ChavesNecessarias - Estado.objetivosPegos
+	if faltam &gt; 0 then
+		avisoGlobal(player.Name .. " pegou um item. Faltam " .. faltam .. ".", "info")
+	else
+		avisoGlobal("A saida destrancou! Corram para a porta.", "fuga")
+		Estado.saidaAberta = true
+	end
+end
+
+-- placeholders usados pelos outros sistemas
+function Rodada.assassinoOuve(player, oQue) end
+function Rodada.assassinoSabeDaBateria(player) end
+
+return Rodada
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX683196858703">
+					<string name="Name">Assassino</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Assassino
+	- Nao tem lanterna: ele ve no escuro.
+	- Ouve o clique da lanterna ligando/desligando.
+	- Quando a bateria de alguem acaba, ele SABE: o som da lanterna morrendo e unico.
+	- Ouve quem pega pilha (o barulho denuncia).
+	- Pode pegar pilhas, mas nao usa: ele QUEBRA. A pilha some do mapa.
+	- Abate com F (ou botao na tela) quando estiver perto.
+
+	Tudo decidido no SERVIDOR. O cliente so manda o input.
+]]
+
+local Config = require(script.Parent.Parent:WaitForChild("Config"))
+
+local Assassino = {}
+
+local deps = {}      -- { Rodada, Bateria, Remotos, Jogadores }
+local cooldowns = {} -- [player] = os.clock()
+
+local function agora() return os.clock() end
+
+local function distancia(a, b)
+	return (a - b).Magnitude
+end
+
+local function raizDe(player)
+	local char = player.Character
+	if not char then return nil end
+	return char:FindFirstChild("HumanoidRootPart")
+end
+
+local function ehAssassino(player)
+	return player:GetAttribute("Papel") == "Assassino"
+end
+
+local function vivo(player)
+	local char = player.Character
+	if not char then return false end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health &gt; 0
+end
+
+--- O Assassino sabe (recebe um sinal privado) sobre barulhos
+local function sinalizar(player, tipo, posicao)
+	if not ehAssassino(player) then return end
+	deps.Remotos.EventoCliente:FireClient(player, {
+		tipo = "sinal",
+		sinal = tipo,
+		posicao = posicao and { x = posicao.X, y = posicao.Y, z = posicao.Z } or nil,
+		duracao = 2,
+	})
+end
+
+-- ============================================================
+-- INICIALIZACAO
+-- ============================================================
+
+function Assassino.iniciar(dependencias)
+	deps = dependencias
+	local Jogadores = deps.Jogadores
+
+	-- ---------- BARULHOS QUE ELE OUVE ----------
+	deps.Remotos.AlternarLanterna.OnServerEvent:Connect(function(player)
+		-- o clique da lanterna ligando/desligando se ouve
+		if not vivo(player) then return end
+		local r = raizDe(player)
+		if not r then return end
+		for _, outro in ipairs(Jogadores:GetPlayers()) do
+			if ehAssassino(outro) then
+				local ro = raizDe(outro)
+				if ro and distancia(ro.Position, r.Position) &lt;= Config.ASSASSINO.OuveCliqueLanterna then
+					sinalizar(outro, "clique", r.Position)
+				end
+			end
+		end
+	end)
+
+	-- lanterna morrendo (bateria zerada) - som unico, se ouve de longe
+	if deps.Bateria and deps.Bateria.onLanternaMorreu then
+		deps.Bateria.onLanternaMorreu(function(player)
+			local r = raizDe(player)
+			if not r then return end
+			for _, outro in ipairs(Jogadores:GetPlayers()) do
+				if ehAssassino(outro) then
+					local ro = raizDe(outro)
+					if ro and distancia(ro.Position, r.Position) &lt;= Config.ASSASSINO.OuveLanternaMorrendo then
+						sinalizar(outro, "lanternaMorreu", r.Position)
+					end
+				end
+			end
+		end)
+	end
+
+	-- ---------- PEGAR PILHA ----------
+	-- O Assassino tambem pode pegar pilhas, mas nao usa: ele quebra.
+	deps.Remotos.PegarPilha.OnServerEvent:Connect(function(player, modelo, dourada)
+		if not vivo(player) then return end
+		if not modelo or not modelo.Parent then return end
+
+		if ehAssassino(player) then
+			-- quebra: some do mapa, sem ganho de bateria
+			local r = raizDe(player)
+			local mpos = modelo:GetPivot().Position
+			if r and distancia(r.Position, mpos) &lt;= Config.ASSASSINO.DistanciaQuebraPilha then
+				modelo:Destroy()
+				deps.Remotos.EventoCliente:FireClient(player, { tipo = "info", texto = "Voce quebrou a pilha. Ela sumiu do mapa.", duracao = 2 })
+			end
+			return
+		end
+
+		-- inocente/xerife: ganha bateria, faz barulho
+		deps.Rodada.registrarPilha(player, modelo, dourada)
+		local r = raizDe(player)
+		if r then
+			for _, outro in ipairs(Jogadores:GetPlayers()) do
+				if ehAssassino(outro) then
+					local ro = raizDe(outro)
+					if ro and distancia(ro.Position, r.Position) &lt;= Config.ASSASSINO.OuvePegarPilha then
+						sinalizar(outro, "pegouPilha", r.Position)
+					end
+				end
+			end
+		end
+	end)
+
+	-- ---------- ABATE ----------
+	deps.Remotos.AtacarAssassino.OnServerEvent:Connect(function(player, alvo)
+		if not ehAssassino(player) then return end
+		if not vivo(player) then return end
+		if agora() - (cooldowns[player] or 0) &lt; Config.ASSASSINO.CooldownAbate then return end
+
+		local r = raizDe(player)
+		if not r then return end
+
+		local alvoPlayer = nil
+		if typeof(alvo) == "Instance" and alvo:IsA("Player") then
+			alvoPlayer = alvo
+		elseif typeof(alvo) == "Instance" then
+			alvoPlayer = game:GetService("Players"):GetPlayerFromCharacter(alvo)
+		end
+		if not alvoPlayer or alvoPlayer == player then return end
+		if not vivo(alvoPlayer) then return end
+
+		local ra = raizDe(alvoPlayer)
+		if not ra then return end
+		if distancia(r.Position, ra.Position) &gt; Config.ASSASSINO.AlcanceAbate then return end
+
+		cooldowns[player] = agora()
+		local hum = alvoPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.Health = 0
+		end
+		deps.Remotos.EventoCliente:FireClient(player, { tipo = "abate", texto = "Voce abateu " .. alvoPlayer.Name, duracao = 3 })
+		deps.Remotos.EventoCliente:FireClient(alvoPlayer, { tipo = "morreu", texto = "Voce foi abatido. Especte os outros.", duracao = 5 })
+		deps.Rodada.checarFim()
+	end)
+
+	-- ---------- QUEBRA AUTOMATICA (opcional, quando encosta na pilha) ----------
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, ass in ipairs(Jogadores:GetPlayers()) do
+				if ehAssassino(ass) and vivo(ass) then
+					local r = raizDe(ass)
+					if r then
+						for _, obj in ipairs(workspace:GetChildren()) do
+							if obj.Name == "PilhasAtivas" then
+								for _, pilha in ipairs(obj:GetChildren()) do
+									local pp = pilha.PrimaryPart
+									if pp and distancia(r.Position, pp.Position) &lt;= Config.ASSASSINO.DistanciaQuebraPilha then
+										pilha:Destroy()
+										deps.Remotos.EventoCliente:FireClient(ass, { tipo = "info", texto = "Voce quebrou uma pilha.", duracao = 2 })
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Assassino
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX241159348602">
+					<string name="Name">Xerife</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Xerife
+	- Tem lanterna especial: dura o DOBRO e brilha mais forte (todo mundo te ve de longe).
+	- Tem arma com 10 balas.
+	- Se acertar o Assassino, ele morre.
+	- Se errar, a bala RICOCHETEIA e pode te matar (dano em quem estiver na linha).
+	- A luz da arma denuncia sua posicao.
+]]
+
+local Config = require(script.Parent.Parent:WaitForChild("Config"))
+
+local Xerife = {}
+
+local deps = {}
+local recargaAtual = {}  -- [player] = segundos restantes
+
+local function raizDe(player)
+	local char = player.Character
+	if not char then return nil end
+	return char:FindFirstChild("HumanoidRootPart")
+end
+
+local function vivo(player)
+	local char = player.Character
+	if not char then return false end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health &gt; 0
+end
+
+local function ehXerife(player)
+	return player:GetAttribute("Papel") == "Xerife"
+end
+
+--- Raycast com deteccao de ricochete
+local function raycastComRicochete(origem, direcao, ignorar)
+	local Ray = Ray.new(origem, direcao.Unit * Config.XERIFE.DistanciaMaxBala)
+	local partesAcertadas = {}
+	local atualOrigem = origem
+	local atualDir = direcao.Unit
+	local atingidos = {}
+
+	for i = 0, Config.XERIFE.RicocheteMax do
+		local listaIgnorar = { table.unpack(ignorar) }
+		for _, p in ipairs(partesAcertadas) do table.insert(listaIgnorar, p) end
+
+		local parte, posicao = workspace:FindPartOnRay(Ray.new(atualOrigem, atualDir * Config.XERIFE.DistanciaMaxBala), nil)
+		if not parte then break end
+
+		table.insert(partesAcertadas, parte)
+		local alvoPlayer = game:GetService("Players"):GetPlayerFromCharacter(parte:FindFirstAncestorOfClass("Model"))
+		if alvoPlayer then
+			table.insert(atingidos, { player = alvoPlayer, parte = parte, posicao = posicao })
+		end
+
+		-- refletir a direcao usando a normal da superficie
+		local normal = (posicao - parte.Position)
+		if normal.Magnitude &lt; 0.01 then normal = Vector3.new(0, 1, 0) end
+		normal = normal.Unit
+		atualDir = (atualDir - 2 * atualDir:Dot(normal) * normal)
+		atualOrigem = posicao + normal * 0.5
+	end
+
+	return atingidos
+end
+
+function Xerife.iniciar(dependencias)
+	deps = dependencias
+	local Jogadores = deps.Jogadores
+
+	deps.Remotos.AtirarXerife.OnServerEvent:Connect(function(player, direcao)
+		if not ehXerife(player) then return end
+		if not vivo(player) then return end
+		if (player:GetAttribute("Balas") or Config.XERIFE.Balas) &lt;= 0 then
+			deps.Remotos.EventoCliente:FireClient(player, { tipo = "erro", texto = "Sem balas!", duracao = 2 })
+			return
+		end
+
+		local usadas = (player:GetAttribute("Balas") or Config.XERIFE.Balas)
+		local novas = math.max(0, usadas - 1)
+		player:SetAttribute("Balas", novas)
+		deps.Remotos.AtualizarHUD:FireClient(player, { balas = novas })
+
+		local r = raizDe(player)
+		if not r then return end
+		if typeof(direcao) ~= "Vector3" then
+			direcao = r.CFrame.LookVector
+		end
+
+		-- A luz da arma denuncia sua posicao
+		deps.Remotos.EventoCliente:FireAllClients({ tipo = "claracoTiro", posicao = { x = r.Position.X, y = r.Position.Y, z = r.Position.Z } })
+
+		local atingidos = raycastComRicochete(r.Position, direcao, { r.Parent, player.Character })
+
+		local acertouAssassino = false
+		for _, hit in ipairs(atingidos) do
+			if hit.player:GetAttribute("Papel") == "Assassino" then
+				acertouAssassino = true
+				local hum = hit.player.Character and hit.player.Character:FindFirstChildOfClass("Humanoid")
+				if hum then hum.Health = 0 end
+				deps.Remotos.EventoCliente:FireClient(player, { tipo = "acerto", texto = "Assassino abatido!", duracao = 4 })
+				deps.Remotos.EventoCliente:FireClient(hit.player, { tipo = "morreu", texto = "O Xerife te acertou.", duracao = 5 })
+				break
+			else
+				-- bala ricocheteou em alguem: pode matar (inclusive o proprio Xerife)
+				local hum = hit.player.Character and hit.player.Character:FindFirstChildOfClass("Humanoid")
+				if hum then
+					hum.Health = hum.Health - Config.XERIFE.RicocheteDano
+					deps.Remotos.EventoCliente:FireClient(hit.player, { tipo = "morreu", texto = "Voce foi atingido por uma bala perdida.", duracao = 5 })
+				end
+				if hit.player == player then
+					deps.Remotos.EventoCliente:FireClient(player, { tipo = "morreu", texto = "Sua bala ricocheteou e te matou.", duracao = 5 })
+				end
+			end
+		end
+
+		if not acertouAssassino and #atingidos == 0 then
+			deps.Remotos.EventoCliente:FireClient(player, { tipo = "erro", texto = "Voce errou. A bala ricocheteou.", duracao = 3 })
+		end
+		deps.Rodada.checarFim()
+	end)
+
+	-- Recarrega nunca: sao 10 balas e acabou.
+end
+
+return Xerife
+</ProtectedString>
+				</Item>
+				<Item class="ModuleScript" referent="RBX879836576543">
+					<string name="Name">Modulos</string>
+					<bool name="Disabled">false</bool>
+					<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Modulos (indice opcional)
+	Este ModuleScript serve como pasta-ancora: coloque aqui (como filhos)
+	os modulos Config, Sistemas, Mapa, Itens, Bateria, Efeitos, Rodada,
+	Assassino e Xerife.
+
+	Estrutura final no Studio:
+	ReplicatedStorage
+	  ConfiguracaoJogo         (Folder, criada pelo Instalador)
+	  ShadowComplex            (Folder)
+	    Remotos                (Folder, criado pelo Instalador)
+	    Modulos                (Folder)
+	      Config               (ModuleScript)
+	      Sistemas             (ModuleScript)
+	      Mapa                 (ModuleScript)
+	      Itens                (ModuleScript)
+	      Bateria              (ModuleScript)
+	      Efeitos              (ModuleScript)
+	      Rodada               (ModuleScript)
+	      Assassino            (ModuleScript)
+	      Xerife               (ModuleScript)
+	    Instalador             (Script)  &lt;-- rode uma vez pelo Command Bar
+]]
+
+return true
+</ProtectedString>
+				</Item>
+			</Item>
+			<Item class="Script" referent="RBX569942996683">
+				<string name="Name">Instalador</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source">--[[ Este Script e executado pelo Bootstrap em ServerScriptService.
+     Mantido aqui como fonte/referencia do projeto. ]]
+return nil
+</ProtectedString>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBX120746174955">
+		<string name="Name">ServerScriptService</string>
+		<Item class="Script" referent="RBX634008556853">
+			<string name="Name">ShadowComplex_Bootstrap</string>
+			<bool name="Disabled">false</bool>
+			<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Bootstrap (ServerScriptService)
+	Carrega todos os ModuleScripts de ReplicatedStorage.ShadowComplex.Modulos
+	e inicia o jogo. Aperte Play e o mapa se monta sozinho.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local raiz = ReplicatedStorage:WaitForChild("ShadowComplex")
+local modulos = raiz:WaitForChild("Modulos")
+
+local M = {}
+for _, nome in ipairs({
+	"Config", "Sistemas", "Mapa", "Itens", "Bateria",
+	"Efeitos", "Rodada", "Assassino", "Xerife",
+}) do
+	M[nome] = require(modulos:WaitForChild(nome))
+end
+
+local Config = M.Config
+local Sistemas = M.Sistemas
+local Mapa = M.Mapa
+local Itens = M.Itens
+local Bateria = M.Bateria
+local Efeitos = M.Efeitos
+local Rodada = M.Rodada
+local Assassino = M.Assassino
+local Xerife = M.Xerife
+
+-- ============================================================
+-- ESCURIDAO TOTAL (o mapa e pitch black)
+-- ============================================================
+
+Efeitos.instalarEscuridaoTotal()
+
+local ConfigRep = ReplicatedStorage:FindFirstChild("ConfiguracaoJogo")
+if not ConfigRep then
+	ConfigRep = Instance.new("Folder")
+	ConfigRep.Name = "ConfiguracaoJogo"
+	ConfigRep.Parent = ReplicatedStorage
+end
+Efeitos.instalarPastaConfig(ConfigRep)
+
+-- ============================================================
+-- INICIALIZAR SISTEMAS
+-- ============================================================
+
+local RemotosAntigo = raiz:FindFirstChild("Remotos")
+if RemotosAntigo then RemotosAntigo:Destroy() end
+
+Rodada.iniciar(raiz)
+local Remotos = raiz:WaitForChild("Remotos")
+
+local deps = {
+	Config = Config,
+	Sistemas = Sistemas,
+	Rodada = Rodada,
+	Bateria = nil,
+	Remotos = Remotos,
+	Jogadores = Players,
+}
+
+local BateriaMod = Bateria.iniciarServidor(raiz)
+deps.Bateria = BateriaMod
+
+Assassino.iniciar(deps)
+Xerife.iniciar(deps)
+
+-- ============================================================
+-- JOGADORES
+-- ============================================================
+
+local function marcarEmJogo(player)
+	player:SetAttribute("EmJogo", true)
+	player:SetAttribute("Bateria", 1)
+	player:SetAttribute("BateriaPorcento", 100)
+	player:SetAttribute("LanternaLigada", true)
+	player:SetAttribute("Papel", "Inocente")
+	player:SetAttribute("Balas", Config.XERIFE.Balas)
+	player:SetAttribute("ItensPegos", 0)
+	player:SetAttribute("Vivo", true)
+end
+
+Players.PlayerAdded:Connect(function(player)
+	marcarEmJogo(player)
+end)
+
+for _, p in ipairs(Players:GetPlayers()) do
+	marcarEmJogo(p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	Bateria.removerJogador(player)
+end)
+
+-- ============================================================
+-- INTERACAO: OBJETIVOS E PASSAGENS SECRETAS
+-- ============================================================
+
+Remotos.InteragirObjeto.OnServerEvent:Connect(function(player, modelo)
+	if not modelo or not modelo.Parent then return end
+	local nome = modelo.Name
+	if nome:sub(1, 5) == "Chave" or nome:sub(1, 7) == "Produto" then
+		if not modelo:GetAttribute("Pegou") then
+			modelo:SetAttribute("Pegou", true)
+			Rodada.registrarObjetivo(player, modelo)
+			player:SetAttribute("ItensPegos", (player:GetAttribute("ItensPegos") or 0) + 1)
+			Remotos.AtualizarHUD:FireClient(player, { pegou = player:GetAttribute("ItensPegos") })
+		end
+	elseif nome == "ParedeSecreta" then
+		modelo.Transparency = 1
+		modelo.CanCollide = false
+		modelo.Name = "ParedeSecretaAberta"
+		Remotos.EventoCliente:FireClient(player, { tipo = "info", texto = "Voce achou uma passagem secreta!", duracao = 4 })
+	end
+end)
+
+-- ============================================================
+-- VITORIA DO ASSASSINO
+-- ============================================================
+
+Rodada.checarFim = function()
+	local vivos = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p:GetAttribute("EmJogo") and p:GetAttribute("Papel") ~= "Assassino" then
+			local char = p.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health &gt; 0 then vivos = vivos + 1 end
+		end
+	end
+	if vivos == 0 and Rodada.Estado.fase == "Jogando" then
+		Rodada.finalizar("abate", nil)
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if Rodada.Estado.fase == "Jogando" and Rodada.Estado.saidaAberta then
+			local raizMapa = Rodada.Estado.raizMapa
+			local s = raizMapa and raizMapa:FindFirstChild("Saida")
+			local ponto = s and s:FindFirstChild("SaidaPonto")
+			if ponto then
+				for _, p in ipairs(Players:GetPlayers()) do
+					local char = p.Character
+					local r = char and char:FindFirstChild("HumanoidRootPart")
+					if r and (r.Position - ponto.Position).Magnitude &lt; 24 then
+						Rodada.finalizar("fuga", p)
+						break
+					end
+				end
+			end
+		end
+	end
+end)
+
+print("[Shadow Complex] Bootstrap concluido. Modo padrao: 12 Jogadores.")
+</ProtectedString>
+			<bool name="Disabled">false</bool>
+		</Item>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX886379321976">
+		<string name="Name">StarterPlayer</string>
+		<Item class="StarterPlayerScripts" referent="RBX900211359822">
+			<string name="Name">StarterPlayerScripts</string>
+			<Item class="LocalScript" referent="RBX727032883241">
+				<string name="Name">Controlador</string>
+				<bool name="Disabled">false</bool>
+				<ProtectedString name="Source">--[[
+	SHADOW COMPLEX - Controlador (cliente / LocalScript)
+	Coloca este script em StarterPlayer &gt; StarterPlayerScripts.
+	Responsavel por:
+	  - Escuridao na tela (a luz so existe quando a lanterna esta ligada)
+	  - Lanterna (SpotLight) com bateria
+	  - Lanterna especial do Xerife (mais forte, dura o dobro)
+	  - Arma do Xerife (10 balas, ricochete, luz que denuncia)
+	  - Assassino (ve no escuro, ataca com F)
+	  - HUD: bateria, mapa, lista de compras, papel
+	  - Tela de lobby: Solo / 2 Jogadores / 12 Jogadores, votacao do mapa
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local Remotos = ReplicatedStorage:WaitForChild("ShadowComplex"):WaitForChild("Remotos")
+local ConfigRep = ReplicatedStorage:WaitForChild("ConfiguracaoJogo")
+
+-- ============================================================
+-- ESCURIDAO EXTREMA
+-- ============================================================
+
+Lighting.Ambient = Color3.fromRGB(0, 0, 0)
+Lighting.OutdoorAmbient = Color3.fromRGB(0, 0, 0)
+Lighting.Brightness = 0
+Lighting.FogEnd = 90
+Lighting.FogStart = 8
+Lighting.FogColor = Color3.fromRGB(0, 0, 0)
+
+local ceuPreto = Lighting:FindFirstChild("CeuPreto")
+if not ceuPreto then
+	ceuPreto = Instance.new("Sky")
+	ceuPreto.Name = "CeuPreto"
+	ceuPreto.SkyboxBk = "rbxasset://textures/sky/sky512_bk.tex"
+	ceuPreto.SkyboxDn = "rbxasset://textures/sky/sky512_dn.tex"
+	ceuPreto.SkyboxFt = "rbxasset://textures/sky/sky512_ft.tex"
+	ceuPreto.SkyboxLf = "rbxasset://textures/sky/sky512_lf.tex"
+	ceuPreto.SkyboxRt = "rbxasset://textures/sky/sky512_rt.tex"
+	ceuPreto.SkyboxUp = "rbxasset://textures/sky/sky512_up.tex"
+	ceuPreto.Parent = Lighting
+end
+
+local escurecer = Instance.new("ColorCorrectionEffect")
+escurecer.Name = "EscuridaoTela"
+escurecer.Brightness = -0.02
+escurecer.Contrast = 0.22
+escurecer.Saturation = -0.35
+escurecer.TintColor = Color3.fromRGB(150, 165, 200)
+escurecer.Parent = Lighting
+
+local vinheta = Instance.new("ColorCorrectionEffect")
+vinheta.Name = "VinhetaTerror"
+vinheta.Brightness = 0
+vinheta.Contrast = 0
+vinheta.Parent = Lighting
+
+-- ============================================================
+-- LANTERNA
+-- ============================================================
+
+local LANTERNA = {
+	ligada = true,
+	bateria = 100,
+	alcance = 45,
+	angulo = 55,
+	papel = "Inocente",
+}
+
+local luz = nil
+local bateria = player:GetAttribute("Bateria")
+if not bateria then bateria = 1 end
+LANTERNA.bateria = math.clamp(math.floor(bateria * 100 + 0.5), 0, 100)
+
+local function removerLuz()
+	if luz then
+		luz:Destroy()
+		luz = nil
+	end
+end
+
+local function criarLuz(char)
+	removerLuz()
+	if not char then return end
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	if not raiz then return end
+
+	local holder = Instance.new("Part")
+	holder.Name = "LanternaVisual"
+	holder.Size = Vector3.new(0.5, 0.5, 0.5)
+	holder.Anchored = false
+	holder.CanCollide = false
+	holder.CastShadow = false
+	holder.Transparency = 0.6
+	holder.Color = LANTERNA.papel == "Xerife" and Color3.fromRGB(255, 230, 150) or Color3.fromRGB(200, 210, 220)
+	holder.Parent = char
+
+	local motor = Instance.new("Motor6D")
+	motor.Name = "MotorLanterna"
+	motor.Part0 = raiz
+	motor.Part1 = holder
+	motor.C0 = CFrame.new(0.6, 0.2, -0.9)
+	motor.Parent = holder
+
+	local sp = Instance.new("SpotLight")
+	sp.Name = "Feixe"
+	sp.Face = Enum.NormalId.Front
+	sp.Angle = LANTERNA.angulo
+	sp.Range = LANTERNA.alcance
+	sp.Brightness = LANTERNA.papel == "Xerife" and 8 or 4.5
+	sp.Shadows = true
+	sp.Color = LANTERNA.papel == "Xerife" and Color3.fromRGB(255, 240, 210) or Color3.fromRGB(245, 245, 235)
+	sp.Parent = holder
+
+	luz = sp
+end
+
+--- Atualiza o papel local (o papel so aparece na sua tela)
+local function aplicarPapel(papel)
+	LANTERNA.papel = papel
+	local ehXerife = papel == "Xerife"
+	local ehAssassino = papel == "Assassino"
+
+	if ehAssassino then
+		-- O Assassino ve no escuro: nao tem lanterna e nao precisa
+		removerLuz()
+		escurecer.Brightness = 0.15
+		escurecer.Contrast = -0.05
+		escurecer.Saturation = -0.6
+		escurecer.TintColor = Color3.fromRGB(255, 120, 120)
+	else
+		escurecer.Brightness = -0.02
+		escurecer.Contrast = 0.22
+		escurecer.Saturation = -0.35
+		escurecer.TintColor = Color3.fromRGB(150, 165, 200)
+		LANTERNA.alcance = ehXerife and (ConfigRep:FindFirstChild("AlcanceXerife") and ConfigRep.AlcanceXerife.Value or 70)
+			or (ConfigRep:FindFirstChild("AlcanceInocente") and ConfigRep.AlcanceInocente.Value or 45)
+		LANTERNA.angulo = ehXerife and (ConfigRep:FindFirstChild("AnguloXerife") and ConfigRep.AnguloXerife.Value or 80)
+			or (ConfigRep:FindFirstChild("AnguloInocente") and ConfigRep.AnguloInocente.Value or 55)
+		criarLuz(player.Character)
+	end
+end
+
+-- sincroniza a luz quando a bateria muda
+local function atualizarLuz()
+	if not luz then return end
+	if LANTERNA.bateria &lt;= 0 then
+		luz.Enabled = false
+		return
+	end
+	luz.Enabled = LANTERNA.ligada
+end
+
+-- ============================================================
+-- HUD
+-- ============================================================
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HUDShadowComplex"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function novoLabel(parent, props)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBold
+	l.TextColor3 = Color3.fromRGB(235, 235, 235)
+	l.TextStrokeTransparency = 0.4
+	l.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.AnchorPoint = Vector2.new(0, 0)
+	for k, v in pairs(props) do l[k] = v end
+	l.Parent = parent
+	return l
+end
+
+local painel = Instance.new("Frame")
+painel.Name = "Painel"
+painel.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+painel.BackgroundTransparency = 0.35
+painel.BorderSizePixel = 0
+painel.Size = UDim2.new(0, 250, 0, 96)
+painel.Position = UDim2.new(1, -266, 0, 16)
+painel.Parent = gui
+
+local cantos = Instance.new("UICorner")
+cantos.CornerRadius = UDim.new(0, 10)
+cantos.Parent = painel
+
+local lblPapel = novoLabel(painel, {
+	Name = "Papel", Size = UDim2.new(1, -20, 0, 22), Position = UDim2.new(0, 12, 0, 8),
+	Text = "PAPEL: ...", TextSize = 17,
+})
+
+local lblBateria = novoLabel(painel, {
+	Name = "Bateria", Size = UDim2.new(1, -20, 0, 18), Position = UDim2.new(0, 12, 0, 34),
+	Text = "BATERIA: 100%", TextSize = 15,
+})
+
+local barraFundo = Instance.new("Frame")
+barraFundo.Name = "BarraFundo"
+barraFundo.BackgroundColor3 = Color3.fromRGB(40, 40, 46)
+barraFundo.BorderSizePixel = 0
+barraFundo.Size = UDim2.new(1, -24, 0, 10)
+barraFundo.Position = UDim2.new(0, 12, 0, 56)
+barraFundo.Parent = painel
+
+local barraCantos = Instance.new("UICorner")
+barraCantos.CornerRadius = UDim.new(0, 5)
+barraCantos.Parent = barraFundo
+
+local barra = Instance.new("Frame")
+barra.Name = "Barra"
+barra.BackgroundColor3 = Color3.fromRGB(80, 220, 120)
+barra.BorderSizePixel = 0
+barra.Size = UDim2.new(1, 0, 1, 0)
+barra.Parent = barraFundo
+
+local barraCantos2 = Instance.new("UICorner")
+barraCantos2.CornerRadius = UDim.new(0, 5)
+barraCantos2.Parent = barra
+
+local lblTempo = novoLabel(painel, {
+	Name = "Tempo", Size = UDim2.new(1, -20, 0, 18), Position = UDim2.new(0, 12, 0, 72),
+	Text = "TEMPO: 5:00", TextSize = 15, TextColor3 = Color3.fromRGB(200, 200, 120),
+})
+
+-- Painel de objetivos (chaves / lista de compras)
+local obj = Instance.new("Frame")
+obj.Name = "Objetivos"
+obj.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+obj.BackgroundTransparency = 0.35
+obj.BorderSizePixel = 0
+obj.Size = UDim2.new(0, 250, 0, 30)
+obj.Position = UDim2.new(1, -266, 0, 122)
+obj.AutomaticSize = Enum.AutomaticSize.Y
+obj.Parent = gui
+
+local objCantos = Instance.new("UICorner")
+objCantos.CornerRadius = UDim.new(0, 10)
+objCantos.Parent = obj
+
+local listaLayout = Instance.new("UIListLayout")
+listaLayout.Padding = UDim.new(0, 2)
+listaLayout.Parent = obj
+
+local objPadding = Instance.new("UIPadding")
+objPadding.PaddingTop = UDim.new(0, 6)
+objPadding.PaddingBottom = UDim.new(0, 6)
+objPadding.PaddingLeft = UDim.new(0, 12)
+objPadding.PaddingRight = UDim.new(0, 12)
+objPadding.Parent = obj
+
+local lblObjTitulo = novoLabel(obj, { Name = "Titulo", Size = UDim2.new(1, 0, 0, 18), Text = "OBJETIVOS", TextSize = 14, TextColor3 = Color3.fromRGB(220, 220, 120) })
+
+-- Contador central (bateria morrendo / avisos)
+local centro = novoLabel(gui, {
+	Name = "Centro", Size = UDim2.new(1, 0, 0, 40), Position = UDim2.new(0, 0, 0.62, 0),
+	Text = "", TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1,
+})
+
+-- Aviso de papel grande (privado)
+local avisoPapel = novoLabel(gui, {
+	Name = "AvisoPapel", Size = UDim2.new(1, 0, 0, 60), Position = UDim2.new(0, 0, 0.28, 0),
+	Text = "", TextSize = 42, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1,
+})
+
+-- Lista de compras do Mercado
+local compras = Instance.new("Frame")
+compras.Name = "Compras"
+compras.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+compras.BackgroundTransparency = 0.35
+compras.BorderSizePixel = 0
+compras.Size = UDim2.new(0, 250, 0, 30)
+compras.Position = UDim2.new(0, 16, 0, 16)
+compras.AutomaticSize = Enum.AutomaticSize.Y
+compras.Visible = false
+compras.Parent = gui
+
+local comprasCantos = Instance.new("UICorner")
+comprasCantos.CornerRadius = UDim.new(0, 10)
+comprasCantos.Parent = compras
+
+local comprasLayout = Instance.new("UIListLayout")
+comprasLayout.Padding = UDim.new(0, 2)
+comprasLayout.Parent = compras
+
+local comprasPad = Instance.new("UIPadding")
+comprasPad.PaddingTop = UDim.new(0, 6)
+comprasPad.PaddingBottom = UDim.new(0, 6)
+comprasPad.PaddingLeft = UDim.new(0, 12)
+comprasPad.PaddingRight = UDim.new(0, 12)
+comprasPad.Parent = compras
+
+novoLabel(compras, { Name = "Titulo", Size = UDim2.new(1, 0, 0, 18), Text = "LISTA DE COMPRAS", TextSize = 14, TextColor3 = Color3.fromRGB(160, 220, 160) })
+
+-- Flash vermelho (tomou dano / clarão de tiro)
+local flash = Instance.new("Frame")
+flash.Name = "Flash"
+flash.BackgroundColor3 = Color3.fromRGB(200, 20, 20)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.Size = UDim2.new(1, 0, 1, 0)
+flash.ZIndex = 5
+flash.Parent = gui
+
+-- Coracao batendo (bateria baixa)
+local coracao = Instance.new("Frame")
+coracao.Name = "Coracao"
+coracao.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+coracao.BackgroundTransparency = 1
+coracao.BorderSizePixel = 0
+coracao.Size = UDim2.new(1, 0, 1, 0)
+coracao.ZIndex = 4
+coracao.Parent = gui
+
+local function toast(texto, cor, duracao)
+	local t = novoLabel(gui, {
+		Name = "Toast", Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 0.78, 0),
+		Text = texto, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = cor or Color3.fromRGB(235, 235, 235),
+	})
+	task.delay(duracao or 3, function()
+		local tw = TweenService:Create(t, TweenInfo.new(0.5), { TextTransparency = 1 })
+		tw:Play()
+		tw.Completed:Wait()
+		t:Destroy()
+	end)
+end
+
+-- ============================================================
+-- TELA DE LOBBY / ESCOLHA DE MODO E MAPA
+-- ============================================================
+
+local lobby = Instance.new("Frame")
+lobby.Name = "Lobby"
+lobby.BackgroundColor3 = Color3.fromRGB(6, 6, 10)
+lobby.BackgroundTransparency = 0.08
+lobby.BorderSizePixel = 0
+lobby.Size = UDim2.new(1, 0, 1, 0)
+lobby.ZIndex = 10
+lobby.Visible = true
+lobby.Parent = gui
+
+local titulo = novoLabel(lobby, {
+	Name = "Titulo", Size = UDim2.new(1, 0, 0, 46), Position = UDim2.new(0, 0, 0.08, 0),
+	Text = "SHADOW COMPLEX", TextSize = 44, TextXAlignment = Enum.TextXAlignment.Center,
+	TextColor3 = Color3.fromRGB(230, 60, 60),
+})
+
+local subtitulo = novoLabel(lobby, {
+	Name = "Sub", Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 0.08, 48),
+	Text = "12 presos. 1 Assassino. 1 Xerife. 10 Inocentes.", TextSize = 18,
+	TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(180, 180, 190),
+})
+
+local function botao(parent, texto, x, y, w, h, cor)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0, w, 0, h)
+	b.Position = UDim2.new(0.5, x, 0, y)
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.BackgroundColor3 = cor or Color3.fromRGB(30, 30, 40)
+	b.BorderSizePixel = 0
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 18
+	b.TextColor3 = Color3.fromRGB(240, 240, 240)
+	b.Text = texto
+	b.Parent = parent
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = b
+	return b
+end
+
+local modoSolo = botao(lobby, "SOLO", -150, 150, 140, 46, Color3.fromRGB(45, 40, 60))
+local modoDupla = botao(lobby, "2 JOGADORES", 0, 150, 160, 46, Color3.fromRGB(40, 50, 70))
+local modoCheio = botao(lobby, "12 JOGADORES", 175, 150, 160, 46, Color3.fromRGB(60, 30, 30))
+
+novoLabel(lobby, {
+	Name = "LblMapa", Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0, 216),
+	Text = "ESCOLHA O MAPA DA PROXIMA RODADA", TextSize = 16,
+	TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Color3.fromRGB(200, 200, 120),
+})
+
+local mapaEscola = botao(lobby, "ESCOLA", -230, 246, 140, 54)
+local mapaMercado = botao(lobby, "MERCADO", -60, 246, 140, 54)
+local mapaCreche = botao(lobby, "CRECHE", 110, 246, 140, 54)
+
+local lblInfo = novoLabel(lobby, {
+	Name = "Info", Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 0, 318),
+	Text = "", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center,
+	TextColor3 = Color3.fromRGB(170, 170, 180),
+})
+
+local btnJogar = botao(lobby, "JOGAR", 0, 360, 220, 54, Color3.fromRGB(170, 40, 40))
+
+local lblRodape = novoLabel(lobby, {
+	Name = "Rodape", Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 0, 428),
+	Text = "Minimo 2 jogadores - contagem de 15 segundos - partida de 5 minutos",
+	TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center,
+	TextColor3 = Color3.fromRGB(120, 120, 130),
+})
+
+local modoAtual = "Cheio"
+
+local function marcarModo()
+	modoSolo.BackgroundColor3 = modoAtual == "Solo" and Color3.fromRGB(90, 70, 130) or Color3.fromRGB(45, 40, 60)
+	modoDupla.BackgroundColor3 = modoAtual == "Duplas" and Color3.fromRGB(70, 100, 140) or Color3.fromRGB(40, 50, 70)
+	modoCheio.BackgroundColor3 = modoAtual == "Cheio" and Color3.fromRGB(140, 50, 50) or Color3.fromRGB(60, 30, 30)
+end
+marcarModo()
+
+modoSolo.MouseButton1Click:Connect(function()
+	modoAtual = "Solo"
+	marcarModo()
+	Remotos.DefinirModo:FireServer("Solo")
+end)
+modoDupla.MouseButton1Click:Connect(function()
+	modoAtual = "Duplas"
+	marcarModo()
+	Remotos.DefinirModo:FireServer("Duplas")
+end)
+modoCheio.MouseButton1Click:Connect(function()
+	modoAtual = "Cheio"
+	marcarModo()
+	Remotos.DefinirModo:FireServer("Cheio")
+end)
+
+mapaEscola.MouseButton1Click:Connect(function() Remotos.VotarMapa:FireServer("Escola") end)
+mapaMercado.MouseButton1Click:Connect(function() Remotos.VotarMapa:FireServer("Mercado") end)
+mapaCreche.MouseButton1Click:Connect(function() Remotos.VotarMapa:FireServer("Creche") end)
+
+btnJogar.MouseButton1Click:Connect(function()
+	Remotos.IniciarContagem:FireServer()
+end)
+
+-- ============================================================
+-- OBJETIVOS / HUD UPDATE
+-- ============================================================
+
+local listaCompras = {}
+
+local function atualizarListaCompras()
+	for _, c in ipairs(compras:GetChildren()) do
+		if c:IsA("TextLabel") and c.Name ~= "Titulo" then c:Destroy() end
+	end
+	for _, item in ipairs(listaCompras) do
+		novoLabel(compras, {
+			Name = "Item",
+			Size = UDim2.new(1, 0, 0, 18),
+			Text = (item.pegou and "[x] " or "[ ] ") .. item.nome,
+			TextSize = 14,
+			TextColor3 = item.pegou and Color3.fromRGB(120, 220, 120) or Color3.fromRGB(210, 210, 210),
+		})
+	end
+	compras.Visible = #listaCompras &gt; 0
+end
+
+local function setBateriaVisual(pct)
+	LANTERNA.bateria = pct
+	lblBateria.Text = "BATERIA: " .. pct .. "%"
+	barra.Size = UDim2.new(math.clamp(pct / 100, 0, 1), 0, 1, 0)
+	if pct &gt; 50 then
+		barra.BackgroundColor3 = Color3.fromRGB(80, 220, 120)
+	elseif pct &gt; 20 then
+		barra.BackgroundColor3 = Color3.fromRGB(230, 200, 70)
+	else
+		barra.BackgroundColor3 = Color3.fromRGB(230, 60, 60)
+	end
+	atualizarLuz()
+
+	if pct &lt;= 0 then
+		lblBateria.Text = "BATERIA: MORTA"
+	end
+
+	-- A lanterna morrendo: o Assassino sabe. Aqui mostramos o aviso.
+	if pct == 0 then
+		toast("A bateria acabou. Voce esta no escuro total.", Color3.fromRGB(240, 80, 80), 5)
+	end
+end
+
+-- ============================================================
+-- CONTROLES
+-- ============================================================
+
+UserInputService.InputBegan:Connect(function(input, processado)
+	if processado then return end
+	if lobby.Visible then return end
+
+	if input.KeyCode == Enum.KeyCode.F then
+		-- Assassino: atacar
+		if LANTERNA.papel == "Assassino" then
+			-- procura o alvo mais proximo
+			local melhor, melhorD = nil, math.huge
+			for _, outro in ipairs(Players:GetPlayers()) do
+				if outro ~= player and outro.Character then
+					local ra = outro.Character:FindFirstChild("HumanoidRootPart")
+					local rr = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					if ra and rr then
+						local d = (ra.Position - rr.Position).Magnitude
+						if d &lt; melhorD then melhor, melhorD = outro, d end
+					end
+				end
+			end
+			if melhor and melhorD &lt;= 9 then
+				Remotos.AtacarAssassino:FireServer(melhor)
+			else
+				toast("Ninguem perto o bastante.", Color3.fromRGB(220, 120, 120), 2)
+			end
+		elseif LANTERNA.papel == "Xerife" then
+			local rr = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local dir = camera.CFrame.LookVector
+			if rr then dir = rr.CFrame.LookVector end
+			Remotos.AtirarXerife:FireServer(dir)
+		end
+	elseif input.KeyCode == Enum.KeyCode.Q then
+		-- liga/desliga a lanterna para economizar
+		if LANTERNA.papel ~= "Assassino" then
+			LANTERNA.ligada = not LANTERNA.ligada
+			Remotos.AlternarLanterna:FireServer()
+			atualizarLuz()
+			toast(LANTERNA.ligada and "Lanterna LIGADA" or "Lanterna DESLIGADA (economizando)", Color3.fromRGB(200, 200, 200), 2)
+		end
+	end
+end)
+
+-- Celular: botao pra ligar/desligar
+local btnLuz = botao(gui, "LUZ", 0, 0, 80, 44, Color3.fromRGB(40, 40, 55))
+btnLuz.Position = UDim2.new(1, -100, 1, -110)
+btnLuz.AnchorPoint = Vector2.new(1, 1)
+btnLuz.ZIndex = 6
+btnLuz.MouseButton1Click:Connect(function()
+	if LANTERNA.papel ~= "Assassino" then
+		LANTERNA.ligada = not LANTERNA.ligada
+		Remotos.AlternarLanterna:FireServer()
+		atualizarLuz()
+	end
+end)
+
+local btnAcao = botao(gui, "A", 0, 0, 80, 44, Color3.fromRGB(60, 30, 30))
+btnAcao.Position = UDim2.new(1, -100, 1, -166)
+btnAcao.AnchorPoint = Vector2.new(1, 1)
+btnAcao.ZIndex = 6
+btnAcao.MouseButton1Click:Connect(function()
+	if LANTERNA.papel == "Xerife" then
+		local rr = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local dir = rr and rr.CFrame.LookVector or camera.CFrame.LookVector
+		Remotos.AtirarXerife:FireServer(dir)
+	elseif LANTERNA.papel == "Assassino" then
+		local melhor, melhorD = nil, math.huge
+		for _, outro in ipairs(Players:GetPlayers()) do
+			if outro ~= player and outro.Character then
+				local ra = outro.Character:FindFirstChild("HumanoidRootPart")
+				local rr = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if ra and rr then
+					local d = (ra.Position - rr.Position).Magnitude
+					if d &lt; melhorD then melhor, melhorD = outro, d end
+				end
+			end
+		end
+		if melhor and melhorD &lt;= 9 then
+			Remotos.AtacarAssassino:FireServer(melhor)
+		end
+	end
+end)
+
+-- ============================================================
+-- INTERACAO: PILHAS, CHAVES, PRODUTOS, PAREDES SECRETAS
+-- ============================================================
+
+local function conectarModelo(modelo)
+	if not modelo or not modelo:IsA("Model") then return end
+	local pp = modelo.PrimaryPart
+	if not pp then return end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Prompt"
+	prompt.ObjectText = modelo.Name:sub(1, 5) == "Pilha" and "Pilha" or modelo.Name
+	prompt.ActionText = "Pegar"
+	prompt.HoldDuration = modelo.Name:sub(1, 5) == "Pilha" and 0.3 or 0.6
+	prompt.MaxActivationDistance = 8
+	prompt.Parent = pp
+
+	prompt.Triggered:Connect(function()
+		if modelo.Name:sub(1, 5) == "Pilha" then
+			local dourada = modelo:GetAttribute("Dourada") or (modelo.Name == "PilhaDourada")
+			Remotos.PegarPilha:FireServer(modelo, dourada)
+		else
+			Remotos.InteragirObjeto:FireServer(modelo)
+		end
+	end)
+end
+
+local function varrerItens()
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj.Name == "PilhasAtivas" or obj.Name == "ItensAtivos" then
+			for _, modelo in ipairs(obj:GetChildren()) do
+				conectarModelo(modelo)
+			end
+		end
+	end
+end
+
+workspace.ChildAdded:Connect(function(obj)
+	if obj.Name == "PilhasAtivas" or obj.Name == "ItensAtivos" then
+		task.wait(0.2)
+		varrerItens()
+		obj.ChildAdded:Connect(function(m) task.wait(0.1) conectarModelo(m) end)
+	end
+end)
+
+-- Prompts em armarios / paredes secretas do mapa
+for _, obj in ipairs(workspace:GetDescendants()) do
+	if obj:IsA("ProximityPrompt") and obj.Parent then
+		obj.Triggered:Connect(function()
+			local alvo = obj.Parent
+			if alvo and alvo.Name == "ParedeSecreta" then
+				Remotos.InteragirObjeto:FireServer(alvo)
+			elseif alvo and alvo:IsA("Model") then
+				Remotos.InteragirObjeto:FireServer(alvo)
+			end
+		end)
+	end
+end
+
+-- ============================================================
+-- EVENTOS DO SERVIDOR
+-- ============================================================
+
+Remotos.TrocarPapel.OnClientEvent:Connect(function(papel, mapa)
+	aplicarPapel(papel)
+	lblPapel.Text = "PAPEL: " .. string.upper(papel)
+	local cor = Color3.fromRGB(235, 235, 235)
+	if papel == "Assassino" then cor = Color3.fromRGB(235, 60, 60)
+	elseif papel == "Xerife" then cor = Color3.fromRGB(240, 210, 90) end
+	lblPapel.TextColor3 = cor
+	avisoPapel.Text = string.upper(papel)
+	avisoPapel.TextColor3 = cor
+	task.spawn(function()
+		local tw = TweenService:Create(avisoPapel, TweenInfo.new(0.4), { TextTransparency = 0 })
+		tw:Play()
+		task.wait(3)
+		local tw2 = TweenService:Create(avisoPapel, TweenInfo.new(1), { TextTransparency = 1 })
+		tw2:Play()
+	end)
+	lobby.Visible = false
+end)
+
+Remotos.EventoCliente.OnClientEvent:Connect(function(dados)
+	if not dados then return end
+	local tipo = dados.tipo
+
+	if tipo == "sinal" then
+		-- O Assassino "ouve": indicador sonoro/visual na sua tela
+		if LANTERNA.papel == "Assassino" then
+			toast("Voce ouviu: " .. tostring(dados.sinal), Color3.fromRGB(255, 150, 150), dados.duracao or 2)
+		end
+	elseif tipo == "claracoTiro" then
+		-- A luz da arma denuncia a posicao: todos veem o clarão
+		local p = dados.posicao
+		if p then
+			local pl = Instance.new("PointLight")
+			pl.Range = 60
+			pl.Brightness = 12
+			pl.Color = Color3.fromRGB(255, 240, 200)
+			local holder = Instance.new("Part")
+			holder.Anchored = true
+			holder.CanCollide = false
+			holder.Transparency = 1
+			holder.Size = Vector3.new(1, 1, 1)
+			holder.Position = Vector3.new(p.x, p.y, p.z)
+			holder.Parent = workspace
+			pl.Parent = holder
+			task.delay(0.35, function() holder:Destroy() end)
+		end
+		toast("Um tiro! A luz denunciou alguem.", Color3.fromRGB(255, 220, 150), 2)
+	elseif tipo == "morreu" then
+		flash.BackgroundTransparency = 0.5
+		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+		toast(dados.texto or "Voce morreu.", Color3.fromRGB(240, 80, 80), dados.duracao or 4)
+	elseif tipo == "assassino" then
+		toast(dados.texto or "", Color3.fromRGB(240, 80, 80), dados.duracao or 4)
+	elseif tipo == "xerife" then
+		toast(dados.texto or "", Color3.fromRGB(240, 210, 90), dados.duracao or 4)
+	else
+		toast(dados.texto or "", nil, dados.duracao or 3)
+	end
+end)
+
+Remotos.AtualizarHUD.OnClientEvent:Connect(function(dados)
+	if not dados then return end
+	if dados.balas then
+		lblPapel.Text = "PAPEL: XERIFE  |  BALAS: " .. dados.balas
+	end
+	if dados.tempo then
+		local m = math.floor(dados.tempo / 60)
+		local s = dados.tempo % 60
+		lblTempo.Text = string.format("TEMPO: %d:%02d", m, s)
+	end
+	if dados.nomeMapa then
+		lblObjTitulo.Text = "OBJETIVOS - " .. dados.nomeMapa
+	end
+	if dados.objetivos then
+		if dados.mapa == "Mercado" or (dados.lista and #dados.lista &gt; 0) then
+			compras.Visible = true
+		end
+	end
+	if dados.lista and #dados.lista &gt; 0 then
+		listaCompras = {}
+		for _, id in ipairs(dados.lista) do
+			table.insert(listaCompras, { nome = id, pegou = false })
+		end
+		atualizarListaCompras()
+	end
+	if dados.pegou then
+		-- marca o proximo item como pego
+		for _, item in ipairs(listaCompras) do
+			if not item.pegou then item.pegou = true break end
+		end
+		atualizarListaCompras()
+	end
+end)
+
+Remotos.FimDePartida.OnClientEvent:Connect(function(dados)
+	lobby.Visible = true
+	lblInfo.Text = dados.texto or "Fim de partida."
+	toast(dados.texto or "Fim de partida.", Color3.fromRGB(240, 220, 140), 6)
+	removerLuz()
+end)
+
+-- ============================================================
+-- LOOPS LOCAIS (bateria visual, respiracao, coracao)
+-- ============================================================
+
+player:GetAttributeChangedSignal("Bateria"):Connect(function()
+	local b = player:GetAttribute("Bateria") or 0
+	setBateriaVisual(math.floor(b * 100 + 0.5))
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	-- coracao batendo quando a bateria esta baixa
+	local pct = LANTERNA.bateria
+	if pct &lt;= 25 and pct &gt; 0 and LANTERNA.papel ~= "Assassino" then
+		local batida = (math.sin(os.clock() * 7) + 1) / 2
+		coracao.BackgroundTransparency = 0.93 - batida * 0.05
+	else
+		coracao.BackgroundTransparency = math.min(1, coracao.BackgroundTransparency + dt * 0.5)
+	end
+
+	-- a luz segue o personagem
+	if luz and luz.Parent and luz.Parent.Parent then
+		-- Motor6D cuida disso
+	end
+end)
+
+-- Estado inicial
+aplicarPapel(player:GetAttribute("Papel") or "Inocente")
+setBateriaVisual(LANTERNA.bateria)
+
+player.CharacterAdded:Connect(function(char)
+	task.wait(0.4)
+	if LANTERNA.papel ~= "Assassino" then
+		criarLuz(char)
+	else
+		removerLuz()
+	end
+end)
+
+print("[Shadow Complex] Controlador carregado.")
+</ProtectedString>
+			</Item>
+		</Item>
+		<Item class="StarterCharacterScripts" referent="RBX714126661886">
+			<string name="Name">StarterCharacterScripts</string>
+		</Item>
+	</Item>
+	<Item class="StarterGui" referent="RBX045360835324">
+		<string name="Name">StarterGui</string>
+	</Item>
+</roblox>
